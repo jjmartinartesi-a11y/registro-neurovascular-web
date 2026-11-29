@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src https://script.google.com https://script.googleusercontent.com https://clinicaltrials.gov https://xynzajsqixkohvbezsvy.supabase.co">
 <title>Registro Neurovascular</title>
 <meta name="theme-color" content="#0E6E7A">
-  <script type="module" crossorigin src="./assets/index-DPsD3Gnc.js"></script>
+  <script type="module" crossorigin src="./assets/index-D45M2P1T.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-DIOhtgLz.css">
 <link rel="manifest" href="./manifest.webmanifest"></head>
 <body>
@@ -848,8 +848,8 @@
       <h3>3. Dónde y cómo se almacenan</h3>
       <p>Los datos se guardan en el navegador de la computadora del responsable (almacenamiento local de Chrome) y, desde el 28 de octubre de 2026, también en una base de datos en la nube de un proveedor contratado, con servidores en Frankfurt (Unión Europea), con la que la aplicación se sincroniza cuando el responsable inicia sesión. La copia local y la de la nube se mantienen iguales.</p>
       <p><b>Identidad cifrada:</b> el nombre, el documento, las notas y los demás textos libres viajan y se guardan en la nube cifrados con una clave que sólo abren los dispositivos del responsable. Ni el proveedor de la nube ni los residentes pueden leerlos desde el servidor, que rechaza esos datos si llegan sin cifrar. Las imágenes de casos se guardan en un almacenamiento privado al que sólo accede el responsable.</p>
-      <p><b>Acceso:</b> el responsable entra con contraseña y verificación en dos pasos. Los residentes de la Unidad entran desde su teléfono con un link personal que les da el responsable; sólo pueden cargar los campos de ingreso y completar los pedidos de reperfusión, sólo ven los eventos que ellos cargaron, y su acceso se revoca dando de baja el link. Cada cambio en la nube queda registrado con su autor y su fecha.</p>
-      <p><b>Pedidos de reperfusión y avisos:</b> cuando un evento registra trombólisis o trombectomía y faltan sus tiempos, la aplicación crea un pedido que los residentes ven sólo con el número de orden y las iniciales del paciente. Los avisos por Telegram llevan el número de orden, sin nombre ni documento.</p>
+      <p><b>Acceso:</b> el responsable entra con contraseña y verificación en dos pasos. Los colaboradores de la Unidad (residentes y médicos de staff) entran desde su teléfono con un link personal que les da el responsable; sólo pueden cargar los campos de ingreso y completar los pedidos de reperfusión, sólo ven los eventos que ellos cargaron, y su acceso se revoca dando de baja el link. Cada cambio en la nube queda registrado con su autor y su fecha.</p>
+      <p><b>Pedidos de reperfusión y avisos:</b> cuando un evento registra trombólisis o trombectomía y faltan sus tiempos, la aplicación crea un pedido que los colaboradores ven sólo con el número de orden y las iniciales del paciente. Los avisos por Telegram llevan el número de orden, sin nombre ni documento.</p>
       <p><b>Respaldos:</b> la copia local se respalda cada 2 horas en la misma computadora, y a Google Drive sube sólo cifrada; la base de la nube tiene su propio respaldo cifrado.</p>
       <p>La planilla de ingreso en Google Forms/Sheets que usaron los residentes hasta el 29 de octubre de 2026 se dio de baja ese día, sin datos pendientes: ya no recibe cargas.</p>
       <h3>4. Uso secundario: investigación y publicaciones</h3>
@@ -999,7 +999,7 @@
 
 <div class="tc-overlay" id="planillaOverlay" style="display:none">
   <div class="tc-modal" style="max-width:540px">
-    <h2>Planilla de residentes</h2>
+    <h2>Planilla de colaboradores</h2>
     <div class="tc-body" id="planillaBody"></div>
     <div class="tc-foot">
       <div class="tc-actions">
@@ -5819,8 +5819,8 @@ function cargaCuando(t){const d=new Date(t);if(isNaN(d))return '';
 function nuevaTagHtml(p){const c=cargasNuevas().get(p.id);if(!c)return '';const nv=c.tipo==='nueva';
   return `<span class="ntag${nv?'':' ed'}" title="${esc((nv?'Cargada por ':'Editada por ')+c.quien+' · '+cargaCuando(c.en)+(c.campos?' · deja de marcarse al validarla':' · deja de marcarse al abrirla'))}">${nv?'Nueva':'Editada'} · ${esc(c.quien)}</span>`}
 function cargasTitulo(m){const a=[...m.values()],n=a.length,nv=a.filter(c=>c.tipo==='nueva').length,ed=n-nv,s=x=>x>1?'s':'';
-  return nv&&ed?`${n} fichas de residentes sin revisar: ${nv} nueva${s(nv)}, ${ed} editada${s(ed)}`
-    :nv?`${n} ficha${s(n)} nueva${s(n)} cargada${s(n)} por residentes`:`${n} ficha${s(n)} editada${s(n)} por residentes`}
+  return nv&&ed?`${n} fichas de colaboradores sin revisar: ${nv} nueva${s(nv)}, ${ed} editada${s(ed)}`
+    :nv?`${n} ficha${s(n)} nueva${s(n)} cargada${s(n)} por colaboradores`:`${n} ficha${s(n)} editada${s(n)} por colaboradores`}
 /* Aviso del Panel y de Pacientes: lo que cargaron o editaron los residentes y todavía no abriste */
 function cargasAvisoHtml(){const m=cargasNuevas();if(!m.size)return '';
   const L=DB.filter(p=>m.has(p.id)).sort((a,b)=>String(m.get(b.id).en).localeCompare(String(m.get(a.id).en))),n=L.length;
@@ -5927,7 +5927,7 @@ function vList(){
     ${multi?`<button class="btn sm ghost" id="togGrp">${grpBtnLabel(f)}</button>`:''}
     <span class="filter-note">${listNote(f)}</span>
   </div>
-  ${soloNuevas?`<div class="solonuevas">Mostrando sólo las fichas de residentes sin revisar <button class="btn sm ghost" id="cnTodas">Ver todas</button></div>`:''}
+  ${soloNuevas?`<div class="solonuevas">Mostrando sólo las fichas de colaboradores sin revisar <button class="btn sm ghost" id="cnTodas">Ver todas</button></div>`:''}
   ${cargasAvisoHtml()}
   <div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th data-k="${c[0]}">${c[1]} ${sortKey===c[0]?`<span class="ar">${sortDir>0?'▲':'▼'}</span>`:''}</th>`).join('')}</tr></thead>
   <tbody>${listBody(f)}</tbody></table></div>`;
@@ -6357,7 +6357,7 @@ function vForm(){
       </div>
       <div id="pacBox" class="pacbox"></div></div>
     <div class="fsec" data-nav="Consulta" id="secConsulta"${consultaTiene(d)||!isEdit?'':' style="display:none"'}><div class="st"><span class="num">C</span>Consulta de ingreso</div>
-      <div style="font-size:11.5px;color:var(--ink-3);margin:-6px 0 10px;line-height:1.55">Lo que el residente le presenta al staff, antes del diagnóstico. El relato, los estudios y la pregunta se guardan cifrados.</div>
+      <div style="font-size:11.5px;color:var(--ink-3);margin:-6px 0 10px;line-height:1.55">Lo que el colaborador le presenta al staff, antes del diagnóstico. El relato, los estudios y la pregunta se guardan cifrados.</div>
       <div class="fgrid">
         <div class="field"><label>Consulta al staff <span class="u">(fecha y hora)</span></label><input id="f_consultaEn" type="datetime-local" value="${esc(d.consultaEn||'')}"></div>
       </div>
@@ -6692,7 +6692,7 @@ function vForm(){
         ${campoHtml('educacionACV',d)}
         ${campoHtml('rehabEvaluada',d)}
         ${campoAbre('cargadoPor',d)}
-          <div class="fhint">Lo llena la planilla de residentes. Sirve para el panel de completitud de la vista Calidad.</div></div>
+          <div class="fhint">Lo llena la planilla de colaboradores. Sirve para el panel de completitud de la vista Calidad.</div></div>
       </div>
     </div>
 
@@ -7243,7 +7243,7 @@ function resMarcar(){const h=$('#formHost');if(!h)return;
   let n=0;c.campos.forEach(k=>resMarcaDestinos(k).forEach(e=>{e.classList.add('de-residente');n++}));
   const puede=typeof window.RNV_VALIDAR==='function',box=document.createElement('div');
   box.className='res-valida';box.id='resValida';
-  box.innerHTML=`<div><b>${c.tipo==='nueva'?'Cargada':'Editada'} por ${esc(c.quien)}</b> · ${esc(cargaCuando(c.en))}. Lo resaltado lo cargó o cambió el residente y todavía no está validado${n?'':' (son campos que esta ficha no muestra)'}.</div>
+  box.innerHTML=`<div><b>${c.tipo==='nueva'?'Cargada':'Editada'} por ${esc(c.quien)}</b> · ${esc(cargaCuando(c.en))}. Lo resaltado lo cargó o cambió el colaborador y todavía no está validado${n?'':' (son campos que esta ficha no muestra)'}.</div>
     ${puede?'<button type="button" class="btn sm primary" id="resValidarBtn">Validar ficha</button>':'<span class="fhint">Para validar, entrá con tu cuenta en la sincronización.</span>'}`;
   const nav=$('#fnav');if(nav&&nav.parentElement===h)nav.after(box);else h.prepend(box);
   const b=$('#resValidarBtn');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='Validando…';
@@ -9206,7 +9206,7 @@ function calidadInforme(lista){
 let _calDesde='';
 function calidadCardHtml(){return `<div class="card" id="cfgCalidad" style="margin-top:22px">
   <h3>Calidad de datos</h3>
-  <div class="hint">Revisa toda la base contra el diccionario de datos: estructura, campos obligatorios de la planilla de residentes, los avisos de la ficha y repetidos. Sólo informa: no cambia nada.</div>
+  <div class="hint">Revisa toda la base contra el diccionario de datos: estructura, campos obligatorios de la planilla de colaboradores, los avisos de la ficha y repetidos. Sólo informa: no cambia nada.</div>
   <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px">
     <div class="field"><label for="calDesde">Eventos desde</label><input type="date" id="calDesde" value="${esc(_calDesde)}"></div>
     <button class="btn sm" id="calCorrer">Revisar</button>
@@ -10154,7 +10154,7 @@ function planillaProcess(rows){
        muestra), no un orden oculto. */
     sortKey='nOrden';sortDir=-1;
     planillaDelete(rows.map(r=>r.__row).filter(n=>n!=null));
-  },'Planilla de residentes');
+  },'Planilla de colaboradores');
 }
 function planillaDelete(rowNums){
   const url=localStorage.getItem(PLANILLA_URL_KEY)||PLANILLA_DEFAULT_URL;if(!url||!rowNums.length)return;
@@ -10190,13 +10190,13 @@ function repReciente(p){if(intActivo(p))return true;
   const f=fecISO(p.fechaACV)||fecISO(p.fechaIngreso)||String(p.creado||'').slice(0,10);if(!f)return false;
   const d=new Date(f+'T00:00:00');return !isNaN(d)&&(Date.now()-d.getTime())<=30*86400000}
 function repIniciales(n){return String(n||'').trim().split(/\s+/).filter(Boolean).slice(0,3).map(w=>w.charAt(0).toUpperCase()+'.').join(' ')}
-function repEstadoTxt(rp){return !rp?'':rp.estado==='error'?'no se pudo pedir ('+(rp.msg||'error')+')':rp.estado==='completo'?'completado por los residentes':rp.estado==='parcial'?'carga parcial de los residentes':'pendiente en la planilla'}
+function repEstadoTxt(rp){return !rp?'':rp.estado==='error'?'no se pudo pedir ('+(rp.msg||'error')+')':rp.estado==='completo'?'completado por los colaboradores':rp.estado==='parcial'?'carga parcial de los residentes':'pendiente en la planilla'}
 function repPedHtml(d){if(!repAplica(d))return '';const rp=d.repPedido,f=repFaltanApp(d);
   return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px">
-    <button type="button" class="btn sm" id="repPedBtn">${rp&&rp.estado!=='error'?'Volver a pedir a residentes':'Pedir a residentes que completen'}</button>
+    <button type="button" class="btn sm" id="repPedBtn">${rp&&rp.estado!=='error'?'Volver a pedir a colaboradores':'Pedir a colaboradores que completen'}</button>
     ${rp&&(rp.estado==='pendiente'||rp.estado==='parcial')?'<button type="button" class="btn sm ghost" id="repWaBtn">Avisar por WhatsApp</button>':''}
     <span class="fhint" style="margin:0">${rp?`Pedido ${rp.pedido?'el '+esc(fmtStamp(rp.pedido)):''} · <b>${esc(repEstadoTxt(rp))}</b>${rp.residente?' · '+esc(rp.residente):''}`:'Todavía no se pidió.'}${f.length?' · falta: '+f.map(k=>REP_LAB_APP[k]).join(', '):' · tiempos completos'}</span></div>
-    <div class="fhint">Al guardar, si faltan tiempos y el evento es reciente, se pide solo: el paciente vuelve a aparecer en la planilla de los residentes y, cuando lo completan, llega un aviso por Telegram. Se trae con «Planilla de residentes».</div>`}
+    <div class="fhint">Al guardar, si faltan tiempos y el evento es reciente, se pide solo: el paciente vuelve a aparecer en la planilla de los colaboradores y, cuando lo completan, llega un aviso por Telegram. Se trae con «Planilla de residentes».</div>`}
 /* Aviso al grupo de residentes (17/10, pedido de Juan): WhatsApp no deja que un script escriba en un grupo, así
    que la app arma el mensaje y abre WhatsApp; Juan lo manda con un toque. El link es el PÚBLICO de la planilla:
    se le saca la clave (con la clave, cualquiera del grupo podría leer y borrar lo pendiente). */
@@ -10220,7 +10220,7 @@ function repPedir(p){
   const tl=p.trombolisis===true,te=p.trombectomia===true;
   const marca=rp=>{const q=DB.find(x=>x.id===p.id);if(q){q.repPedido=rp;save()}if(draft&&editId===p.id)draft.repPedido=rp};
   if(!u||!new URL(u).searchParams.get('key')){marca({estado:'error',msg:'falta la URL de la planilla con la clave',pedido:nowISO(),tl,te});
-    toast('No se pudo pedir a los residentes: falta la URL de la planilla con la clave');return Promise.resolve(false)}
+    toast('No se pudo pedir a los colaboradores: falta la URL de la planilla con la clave');return Promise.resolve(false)}
   const hs=p.hicSint===true?'Sí':p.hicSint===false?'No':'';
   return planillaPedir(base,'repset',null,{id:p.id,nOrden:p.nOrden,
     iniciales:repIniciales(p.nombre),edad:p.edad,sexo:p.sexo,fecha:p.fechaACV,tl,te,documento:String(p.documento||'').replace(/\D/g,''),
@@ -10231,9 +10231,9 @@ function repPedir(p){
       if(j.error)throw new Error(j.error==='no_autorizado'?'la planilla rechazó la clave':j.error);
       marca({estado:j.estado||'pendiente',pedido:nowISO(),tl,te});
       if(j.estado==='completo')toast('Los tiempos ya estaban completos: no hizo falta pedir nada');
-      else{toast('Pedido a residentes: completar reperfusión de Nº '+p.nOrden+' ✓');repCard(p)}
+      else{toast('Pedido a colaboradores: completar reperfusión de Nº '+p.nOrden+' ✓');repCard(p)}
       return true})
-    .catch(e=>{marca({estado:'error',msg:e.message,pedido:nowISO(),tl,te});toast('No se pudo pedir a los residentes: '+e.message);return false})}
+    .catch(e=>{marca({estado:'error',msg:e.message,pedido:nowISO(),tl,te});toast('No se pudo pedir a los colaboradores: '+e.message);return false})}
 /* Después de guardar: se pide solo si corresponde y no se pidió ya para el mismo tratamiento. */
 function repAuto(id){const p=DB.find(x=>x.id===id);if(!repAplica(p)||!repFaltanApp(p).length||!repReciente(p))return;
   const rp=p.repPedido;if(rp&&rp.estado!=='error'&&rp.tl===(p.trombolisis===true)&&rp.te===(p.trombectomia===true))return;
@@ -10250,7 +10250,7 @@ function repSync(base){
       const tg=[p].concat(editId===p.id&&draft?[draft]:[]),v=r.valores||{},cambios=[];
       const fill=(k,val)=>{if(val==null||val==='')return;tg.forEach((x,i)=>{const cur=x[k];
         if(cur==null||cur===''){x[k]=val;if(i===0)cambios.push(REP_LAB_APP[k])}
-        else if(i===0&&String(cur)!==String(val))conf.push(`Nº ${p.nOrden} · ${REP_LAB_APP[k]}: ficha ${cur===true?'Sí':cur===false?'No':cur}, residente ${val===true?'Sí':val===false?'No':val} — quedó el de la ficha`)})};
+        else if(i===0&&String(cur)!==String(val))conf.push(`Nº ${p.nOrden} · ${REP_LAB_APP[k]}: ficha ${cur===true?'Sí':cur===false?'No':cur}, colaborador ${val===true?'Sí':val===false?'No':val} — quedó el de la ficha`)})};
       ['inicioPuerta','puertaAguja','puertaPuncion','puertaRecanal','nihssPost'].forEach(k=>fill(k,num(v[k])));
       if(TICI.includes(String(v.tici)))fill('tici',String(v.tici));
       fill('hicSint',v.hicSint==='Sí'?true:v.hicSint==='No'?false:null);
@@ -10287,8 +10287,8 @@ function updThemeLbl(){const cur=document.documentElement.getAttribute('data-the
 $('#themeBtn').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');const nxt=cur==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',nxt);localStorage.setItem('nv_theme',nxt);updThemeLbl()};
 
 /* ---------- términos y condiciones ---------- */
-const TC_KEY='nv_tc_accepted_v4';
-const TC_VERSION='1.7 (2026-10-29)'; /* 1.1: protocolos de investigación y código de paciente · 1.2: la sección "Tabla 1" pasó a llamarse "Tabla" ·
+const TC_KEY='nv_tc_accepted_v5';
+const TC_VERSION='1.8 (2026-11-29)'; /* 1.1: protocolos de investigación y código de paciente · 1.2: la sección "Tabla 1" pasó a llamarse "Tabla" ·
   1.3: el punto 2 nombra las fechas de internación y alta, los estudios complementarios y la causa de fallecimiento.
   1.4: la planilla de ingreso para residentes (Google Forms) — a diferencia de 1.1-1.3, ACÁ SÍ cambia el alcance:
   hasta que se importan, nombre y documento pueden residir fuera del navegador local, en la cuenta de Google del
@@ -10301,7 +10301,9 @@ const TC_VERSION='1.7 (2026-10-29)'; /* 1.1: protocolos de investigación y cód
   la 1.4, así que TC_KEY pasa a v3 y la app vuelve a pedir la aceptación una vez.
   1.7: la sección 3 decía «sin transmisión a servidores externos» y ya no era cierto: desde el 28/10 la base
   se sincroniza con la nube (identidad cifrada, residentes con link personal). Se describe eso, sale la
-  planilla (dada de baja el 29/10) y se ajustan 6 y 8. Amplía el alcance: TC_KEY pasa a v4. */
+  planilla (dada de baja el 29/10) y se ajustan 6 y 8. Amplía el alcance: TC_KEY pasa a v4.
+  1.8: «residentes» pasa a «colaboradores (residentes y médicos de staff)»: también cargan los médicos de staff.
+  Amplía quiénes acceden: TC_KEY pasa a v5. */
 function tcAcceptance(){try{return JSON.parse(localStorage.getItem(TC_KEY)||'null')}catch(e){return null}}
 function tcOpen(mode){
   $('#tcOverlay').style.display='flex';

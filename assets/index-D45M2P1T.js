@@ -22635,7 +22635,7 @@ function barra() {
 		document.getElementById("main").before(b);
 	}
 	const t = (v, txt) => `<button type="button" class="${view === v ? "on" : ""}" data-v="${v}">${txt}</button>`;
-	b.innerHTML = `<div class="rnv-res-quien"><b>Registro Neurovascular</b> · residente: ${esc(ctx.nombre)}</div>
+	b.innerHTML = `<div class="rnv-res-quien"><b>Registro Neurovascular</b> · colaborador: ${esc(ctx.nombre)}</div>
     <div class="rnv-res-tabs">${t("form", "Consulta al staff")}${t("list", "Mis cargas")}${t("dash", "Pedidos de reperfusión" + (pedidos.length ? ` (${pedidos.length})` : ""))}</div>`;
 	b.querySelectorAll("button").forEach((x) => x.addEventListener("click", () => {
 		const v = x.dataset.v;
@@ -22960,7 +22960,7 @@ function iniciar$2(c) {
 		history.replaceState(null, "", location.pathname);
 		abrirDesdeAviso(h);
 	}
-	toast("Entraste como residente");
+	toast("Entraste como colaborador");
 }
 // src/web/cola.ts
 function canon(v) {
@@ -23165,7 +23165,7 @@ function pendientesValidacion(filas, residentes) {
 		if (!campos.length) continue;
 		const nueva = !!f.creado_por && residentes.has(f.creado_por) && !f.validado_en;
 		out[f.id] = {
-			quien: residentes.get(f.quien) || "residente",
+			quien: residentes.get(f.quien) || "colaborador",
 			en: f.en,
 			tipo: nueva ? "nueva" : "editada",
 			nueva,
@@ -23578,14 +23578,14 @@ async function panelResidentes() {
 		} catch (e) {
 			err = e.message;
 		}
-		caja.innerHTML = `<div class="rnv-cfl"><h3>Residentes</h3>
-      <p class="rnv-nota">Cada residente entra con su link personal, sin contraseña ni códigos. Ve sólo lo que cargó y los
-      pedidos de reperfusión abiertos. Dar de baja corta su acceso; sus cargas quedan. Un residente que vuelve se reactiva
+		caja.innerHTML = `<div class="rnv-cfl"><h3>Colaboradores</h3>
+      <p class="rnv-nota">Cada colaborador entra con su link personal, sin contraseña ni códigos. Ve sólo lo que cargó y los
+      pedidos de reperfusión abiertos. Dar de baja corta su acceso; sus cargas quedan. Un colaborador que vuelve se reactiva
       con un link nuevo. Los links se guardan cifrados con tu clave: sólo tus dispositivos los abren. Un link nuevo deja sin
       efecto el anterior, pero quien ya entró sigue con su sesión.</p>
-      ${err ? `<p class="rnv-err">${esc(err)}</p>` : filas ? `<table><thead><tr><th>Nombre</th><th>Estado</th><th>Link</th><th></th></tr></thead><tbody>${filas}</tbody></table>` : "<p>Todavía no hay residentes.</p>"}
+      ${err ? `<p class="rnv-err">${esc(err)}</p>` : filas ? `<table><thead><tr><th>Nombre</th><th>Estado</th><th>Link</th><th></th></tr></thead><tbody>${filas}</tbody></table>` : "<p>Todavía no hay colaboradores.</p>"}
       ${extra}
-      <form id="rnvResAlta" class="rnv-res-alta"><input id="rnvResNombre" placeholder="Nombre del residente" minlength="3" required>
+      <form id="rnvResAlta" class="rnv-res-alta"><input id="rnvResNombre" placeholder="Nombre del colaborador" minlength="3" required>
       <button class="btn sm primary" type="submit">Dar de alta</button></form>
       <button type="button" class="btn sm" id="rnvCflCerrar">Cerrar</button></div>`;
 		caja.querySelector("#rnvCflCerrar").addEventListener("click", () => caja.remove());
@@ -23623,7 +23623,7 @@ async function panelResidentes() {
 			if (a === "link" && !confirm(`¿Link nuevo para ${nombre}? El anterior deja de servir (si ya entró, sigue con su sesión).`)) return;
 			let nuevo = "";
 			if (a === "renombrar") {
-				nuevo = (prompt("Nombre del residente", nombre) || "").trim();
+				nuevo = (prompt("Nombre del colaborador", nombre) || "").trim();
 				if (nuevo.length < 3 || nuevo === nombre) return;
 			}
 			try {
@@ -23658,7 +23658,7 @@ function pedir(p) {
 		tl: p.trombolisis === true,
 		te: p.trombectomia === true
 	});
-	toast("Pedido a residentes: completar reperfusión de Nº " + (p.nOrden ?? "—") + " — sale con la sincronización");
+	toast("Pedido a colaboradores: completar reperfusión de Nº " + (p.nOrden ?? "—") + " — sale con la sincronización");
 	return Promise.resolve(true);
 }
 async function sincronizarPedidos(enServidor) {
@@ -23695,7 +23695,7 @@ function repCardWeb(p) {
 	const c = document.createElement("div");
 	c.id = "repCard";
 	c.className = "rnv-res-card rnv-flota";
-	c.innerHTML = `<b>Pedido de reperfusión creado</b><div>Nº ${esc(String(p.nOrden ?? "—"))} ya les aparece a los residentes en «Pedidos de reperfusión». ¿Les avisás al grupo?</div>
+	c.innerHTML = `<b>Pedido de reperfusión creado</b><div>Nº ${esc(String(p.nOrden ?? "—"))} ya les aparece a los colaboradores en «Pedidos de reperfusión». ¿Les avisás al grupo?</div>
     <div><button type="button" class="btn sm primary" id="repCardWa">Avisar por WhatsApp</button> <button type="button" class="btn sm ghost" id="repCardNo">Ahora no</button></div>`;
 	document.body.appendChild(c);
 	c.querySelector("#repCardWa").addEventListener("click", () => {
@@ -23716,7 +23716,7 @@ function iniciar$1(cliente) {
 		c.className = "card";
 		c.id = "rnvCfgRes";
 		c.style.cssText = "max-width:760px;margin-bottom:18px";
-		c.innerHTML = "<h3>Residentes</h3><div class=\"hint\">Quiénes cargan desde el celular: alta (con su link personal), cambio de nombre, link nuevo, baja y reactivación.</div><button type=\"button\" class=\"btn\" id=\"rnvCfgResBtn\">Administrar residentes</button>";
+		c.innerHTML = "<h3>Colaboradores</h3><div class=\"hint\">Quiénes cargan desde el celular: alta (con su link personal), cambio de nombre, link nuevo, baja y reactivación.</div><button type=\"button\" class=\"btn\" id=\"rnvCfgResBtn\">Administrar residentes</button>";
 		head.after(c);
 		c.querySelector("#rnvCfgResBtn").addEventListener("click", () => void panelResidentes());
 	};
@@ -23733,7 +23733,7 @@ function iniciar$1(cliente) {
 		const tr = [p.trombolisis === true ? "trombólisis" : "", p.trombectomia === true ? "trombectomía" : ""].filter(Boolean).join(" + ");
 		return "*** Unidad de Stroke - CUENTA 350.000 ***\n⏱️ *Pedido de reperfusión*\nCompletar los tiempos del Nº " + (p.nOrden ?? "—") + (tr ? " (" + tr + ")" : "") + (f.length ? "\nFalta: " + f.join(", ") : "") + "\nEntrá con tu link personal → «Pedidos de reperfusión».";
 	};
-	w.repEstadoTxt = (rp) => !rp ? "" : rp.estado === "error" ? "no se pudo pedir (" + (rp.msg || "error") + ")" : rp.estado === "completo" ? "completado por los residentes" : rp.estado === "parcial" ? "carga parcial de los residentes" : "pendiente para los residentes";
+	w.repEstadoTxt = (rp) => !rp ? "" : rp.estado === "error" ? "no se pudo pedir (" + (rp.msg || "error") + ")" : rp.estado === "completo" ? "completado por los colaboradores" : rp.estado === "parcial" ? "carga parcial de los colaboradores" : "pendiente para los colaboradores";
 }
 var MIME = {
 	jpg: "image/jpeg",
@@ -24563,7 +24563,7 @@ function pantallaEntrada(aviso = "") {
       <div class="rnv-err" id="rnvErr">${esc(aviso)}</div>
       <button class="btn" type="submit">Entrar</button>
       <button class="btn ghost" type="button" id="rnvLink">Mandarme un link al correo</button>
-      <details class="rnv-res-pegar"><summary>Soy residente: tengo un link personal</summary>
+      <details class="rnv-res-pegar"><summary>Soy colaborador: tengo un link personal</summary>
         <p class="rnv-nota">Si el link se abrió en la app instalada y te trajo acá, copialo de WhatsApp (mantené apretado → Copiar) y pegalo:</p>
         <label>Link personal<input id="rnvLinkRes" type="url" autocomplete="off" placeholder="https://…#r=…"></label>
         <button class="btn" type="button" id="rnvLinkResOk">Entrar con el link</button></details>
@@ -24760,7 +24760,7 @@ async function quienSoy() {
 	if (!p || !p.activo) {
 		const c = document.createElement("div");
 		c.id = "rnvEntrar";
-		c.innerHTML = `<div class="rnv-entrar"><h2>Sin acceso</h2><p>${error && !p ? "No se pudo comprobar tu acceso: " + esc(describir(error)) : "Tu acceso a esta versión no está activo. Si sos residente, pedile a Juan un link nuevo."}</p>
+		c.innerHTML = `<div class="rnv-entrar"><h2>Sin acceso</h2><p>${error && !p ? "No se pudo comprobar tu acceso: " + esc(describir(error)) : "Tu acceso a esta versión no está activo. Si sos colaborador, pedile a Juan un link nuevo."}</p>
       <button class="btn" type="button" id="rnvSinSalir">Salir</button></div>`;
 		document.body.appendChild(c);
 		c.querySelector("#rnvSinSalir").addEventListener("click", async () => {

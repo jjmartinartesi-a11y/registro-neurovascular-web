@@ -23578,7 +23578,7 @@ async function panelResidentes() {
 		} catch (e) {
 			err = e.message;
 		}
-		caja.innerHTML = `<div class="rnv-cfl"><h3>Colaboradores</h3>
+		caja.innerHTML = `<div class="rnv-cfl rnv-cfl-ancha"><h3>Colaboradores</h3>
       <p class="rnv-nota">Cada colaborador entra con su link personal, sin contraseña ni códigos. Ve sólo lo que cargó y los
       pedidos de reperfusión abiertos. Dar de baja corta su acceso; sus cargas quedan. Un colaborador que vuelve se reactiva
       con un link nuevo. Los links se guardan cifrados con tu clave: sólo tus dispositivos los abren. Un link nuevo deja sin
@@ -24600,6 +24600,10 @@ function pantallaEntrada(aviso = "") {
 			caja.querySelector(".rnv-entrar .eyebrow").textContent = "Registro Neurovascular · sincronizar esta Mac con la nube";
 			caja.querySelector(".rnv-res-pegar").remove();
 			caja.querySelector("form > p.rnv-nota")?.remove();
+			const olvido = document.createElement("p");
+			olvido.className = "rnv-nota";
+			olvido.innerHTML = `¿No recordás la contraseña? El correo es el tuyo. Abrí la <a href="${WEB_PUBLICADA}" target="_blank" rel="noopener">versión web</a>, tocá «Mandarme un link al correo», entrá con ese link y elegí una contraseña nueva desde «Contraseña». Después volvé acá y entrá con ella.`;
+			caja.querySelector("form").appendChild(olvido);
 			const no = caja.querySelector("#rnvLink");
 			no.id = "rnvSinSync";
 			no.textContent = "Ahora no (seguir sin sincronizar)";
@@ -24629,7 +24633,7 @@ function pantallaEntrada(aviso = "") {
 function insignia() {
 	const el = document.createElement("div");
 	el.id = "rnvSync";
-	el.innerHTML = "<span class=\"rnv-sync-dot\"></span><span class=\"rnv-sync-txt\">Conectando…</span><button type=\"button\" class=\"rnv-sync-btn\" id=\"rnvSolo\" hidden>Revisar</button><button type=\"button\" class=\"rnv-sync-btn rnv-solo-jefe\" id=\"rnvCfl\">Conflictos</button><button type=\"button\" class=\"rnv-sync-btn rnv-solo-jefe\" id=\"rnvRes\">Residentes</button><button type=\"button\" class=\"rnv-sync-btn rnv-solo-jefe\" id=\"rnvBtnClave\">Contraseña</button><button type=\"button\" class=\"rnv-sync-btn\" id=\"rnvSalir\">Salir</button>";
+	el.innerHTML = "<span class=\"rnv-sync-dot\"></span><span class=\"rnv-sync-txt\">Conectando…</span><button type=\"button\" class=\"rnv-sync-btn\" id=\"rnvSolo\" hidden>Revisar</button><button type=\"button\" class=\"rnv-sync-btn rnv-solo-jefe\" id=\"rnvCfl\">Conflictos</button><button type=\"button\" class=\"rnv-sync-btn rnv-solo-jefe\" id=\"rnvRes\">Colaboradores</button><button type=\"button\" class=\"rnv-sync-btn rnv-solo-jefe\" id=\"rnvBtnClave\">Contraseña</button><button type=\"button\" class=\"rnv-sync-btn\" id=\"rnvSalir\">Salir</button>";
 	document.body.prepend(el);
 	el.querySelector("#rnvSalir").addEventListener("click", async () => {
 		if (rol === "residente" && !confirm("¿Salir? Para volver a entrar vas a necesitar tu link personal.")) return;

@@ -12,6 +12,8 @@
 .rnv-entrar,.rnv-cfl{box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
   padding:24px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;color:var(--ink)}
 .rnv-cfl{max-width:900px;max-height:85vh;overflow:auto}
+/* 30/11: la caja es flex en columna y estiraba los botones sueltos (Cerrar, Descartar todas) a todo el ancho */
+.rnv-cfl>.btn{align-self:flex-end}
 .rnv-cfl table{border-collapse:collapse;font-size:13px}
 .rnv-cfl td,.rnv-cfl th{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
 .rnv-entrar label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2)}

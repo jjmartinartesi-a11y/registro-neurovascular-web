@@ -22954,6 +22954,7 @@ function iniciar$2(c) {
 	w.repPedir = () => Promise.resolve(false);
 	w.repAuto = () => {};
 	w.openFopWizard = () => {};
+	ATIP_TIP.FOP = "Foramen Oval Permeable — alcanza con tildarlo: el cálculo RoPE / PASCAL lo completa el jefe";
 	go("list");
 	if (/^#ficha=/.test(location.hash)) {
 		const h = location.hash;
@@ -23604,6 +23605,10 @@ async function panelResidentes() {
 		caja.querySelectorAll("button[data-copiar]").forEach((b) => b.addEventListener("click", () => void copiar(b.dataset.copiar, b.closest("td")?.querySelector("input"))));
 		caja.querySelector("#rnvResAlta").addEventListener("submit", async (ev) => {
 			ev.preventDefault();
+			const btn = ev.currentTarget.querySelector("button[type=submit]");
+			if (btn.disabled) return;
+			btn.disabled = true;
+			btn.textContent = "Dando de alta…";
 			const nombre = document.getElementById("rnvResNombre").value.trim();
 			try {
 				const r = await llamar({
@@ -23716,7 +23721,7 @@ function iniciar$1(cliente) {
 		c.className = "card";
 		c.id = "rnvCfgRes";
 		c.style.cssText = "max-width:760px;margin-bottom:18px";
-		c.innerHTML = "<h3>Colaboradores</h3><div class=\"hint\">Quiénes cargan desde el celular: alta (con su link personal), cambio de nombre, link nuevo, baja y reactivación.</div><button type=\"button\" class=\"btn\" id=\"rnvCfgResBtn\">Administrar residentes</button>";
+		c.innerHTML = "<h3>Colaboradores</h3><div class=\"hint\">Quiénes cargan desde el celular: alta (con su link personal), cambio de nombre, link nuevo, baja y reactivación.</div><button type=\"button\" class=\"btn\" id=\"rnvCfgResBtn\">Administrar colaboradores</button>";
 		head.after(c);
 		c.querySelector("#rnvCfgResBtn").addEventListener("click", () => void panelResidentes());
 	};

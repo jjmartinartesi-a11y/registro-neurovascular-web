@@ -797,6 +797,15 @@
   .pm-cfg{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--ink-2);margin-top:8px}
   .pm-vinc{font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);max-width:100%}
 /* 23/11: lo que cargó un residente y Juan todavía no validó (40-form.js, resMarcar) */
+/* Consulta archivada (06/12): el mensaje al staff, plegado y de sólo lectura una vez validada la ficha */
+.cons-arch{margin-top:14px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 14px;font-size:13px}
+.cons-arch>summary{cursor:pointer;padding:9px 0;color:var(--ink-2);font-weight:600;list-style-position:inside}
+.cons-arch>summary .u{font-weight:400;color:var(--ink-3)}
+.cons-arch[open]>summary{border-bottom:1px solid var(--border);margin-bottom:8px}
+.cons-arch-fila{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:5px 0;line-height:1.5}
+.cons-arch-rot{color:var(--ink-3);font-size:12px}
+.cons-arch-txt{white-space:pre-wrap;color:var(--ink-2)}
+.cons-arch-pie{display:flex;justify-content:flex-end;padding:6px 0 10px}
 .res-valida{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:10px 14px;border-radius:var(--radius-sm);background:var(--warn-wash);border-left:3px solid var(--warn);font-size:13px;line-height:1.5}
 .de-residente{background:var(--warn-wash);box-shadow:inset 3px 0 0 var(--warn);border-radius:var(--radius-sm)}
 .field.de-residente{padding:6px 8px 8px 11px}
@@ -6231,6 +6240,27 @@ const PCA_POP='<svg viewBox="0 0 420 206" role="img" aria-label="pc-ASPECTS: niv
 const ASPECTS_POP='<svg viewBox="0 0 420 206" role="img" aria-label="ASPECTS: corte ganglionar (C, L, IC, I, M1 a M3) y supraganglionar (M4 a M6)"><defs><clipPath id="aspG"><path d="M100 14 C66 14 36 44 36 92 C36 140 66 170 100 170 C134 170 164 140 164 92 C164 44 134 14 100 14 Z"/></clipPath><clipPath id="aspS"><path d="M100 12 C70 12 42 42 42 88 C42 134 70 164 100 164 C130 164 158 134 158 88 C158 42 130 12 100 12 Z"/></clipPath></defs><g><path class="s-ctx" d="M100 14 C66 14 36 44 36 92 C36 140 66 170 100 170 C134 170 164 140 164 92 C164 44 134 14 100 14 Z"/><g clip-path="url(#aspG)"><polygon class="r-cx" points="76,92 64,0 0,0 0,60"/><polygon class="r-cx" points="76,92 0,60 0,124"/><polygon class="r-cx" points="76,92 0,124 0,184 64,184"/><ellipse class="s-cov" cx="100" cy="92" rx="42" ry="60"/></g><path class="s-ln" d="M100 16 L100 66 M100 118 L100 168"/><path class="s-vent" d="M96 50 C90 64 88 88 95 104 L95 62 Z M104 50 C110 64 112 88 105 104 L105 62 Z"/><ellipse class="s-tal" cx="92" cy="112" rx="8" ry="8"/><ellipse class="s-tal" cx="108" cy="112" rx="8" ry="8"/><ellipse class="s-tal" cx="111" cy="66" rx="7" ry="11"/><path class="s-tal" d="M128 76 C114 79 112 100 128 105 C123 95 123 86 128 76 Z"/><path class="r-dp" d="M61 79 C69 84 73 93 72 106 L66 106 C66 95 63 87 57 82 Z"/><path class="r-dp" d="M74 76 C87 79 89 100 74 105 C78 95 78 86 74 76 Z"/><path class="r-dp" d="M83 74 L87 72 C93 83 94 97 88 109 L84 107 C88 96 88 85 83 74 Z"/><ellipse class="r-dp" cx="89" cy="64" rx="6.5" ry="10.5"/><path class="s-ln" d="M88 104 L86 136"/><text class="lb" x="61" y="50">M1</text><text class="lb" x="47" y="96">M2</text><text class="lb" x="64" y="146">M3</text><text class="lb sm" x="66" y="118">I</text><text class="lb sm" x="79" y="93">L</text><text class="lb sm" x="89" y="67">C</text><text class="lb sm" x="86" y="145">IC</text><text class="ori" x="100" y="9">A</text><text class="ori" x="100" y="181">P</text><text class="cap" x="100" y="200">Nivel ganglionar</text></g><g transform="translate(220,4)"><path class="s-ctx" d="M100 12 C70 12 42 42 42 88 C42 134 70 164 100 164 C130 164 158 134 158 88 C158 42 130 12 100 12 Z"/><g clip-path="url(#aspS)"><polygon class="r-cx" points="78,88 66,0 0,0 0,56"/><polygon class="r-cx" points="78,88 0,56 0,120"/><polygon class="r-cx" points="78,88 0,120 0,176 66,176"/><ellipse class="s-cov" cx="100" cy="88" rx="34" ry="50"/></g><path class="s-ln" d="M100 14 L100 162"/><path class="s-vent" d="M95 62 C91 80 91 96 96 110 L96 66 Z M105 62 C109 80 109 96 104 110 L104 66 Z"/><text class="lb" x="66" y="46">M4</text><text class="lb" x="54" y="92">M5</text><text class="lb" x="68" y="138">M6</text><text class="ori" x="100" y="7">A</text><text class="ori" x="100" y="174">P</text><text class="cap" x="100" y="196">Nivel supraganglionar</text></g></svg><p class="asptx"><b>10 puntos</b> en el territorio de la ACM; se resta <b>1</b> por cada región con cambio isquémico temprano (10 = normal, 0 = compromiso difuso).</p><p class="asptx"><span class="sw" style="background:var(--c4);opacity:.75"></span><b>Profundas:</b> C caudado · L lentiforme · IC cápsula interna · I ínsula<br><span class="sw" style="background:var(--c2);opacity:.6"></span><b>Corticales:</b> M1 anterior · M2 lateral · M3 posterior (ganglionar) · M4 · M5 · M6 (supraganglionar)</p>';
 /* Consulta de ingreso (23/11): la tarjeta se ve en una ficha nueva o si tiene algo cargado; en las viejas, vacía, no. */
 function consultaTiene(d){return !!d&&(!!d.consultaEn||!!d.relatoIngreso||!!d.estudiosIngreso||!!d.preguntaStaff||(d.antitromboticoPrevio||[]).length>0)}
+/* Consulta archivada (06/12, pedido de Juan): el relato, los estudios y la pregunta son el mensaje del colaborador al
+   staff. Validada la ficha (o en una ficha sin nada pendiente) no se borran —son la traza de qué se consultó y cuándo, y
+   pesan unos cientos de bytes cifrados— pero dejan de verse como cajas editables: quedan en un renglón plegado, de sólo
+   lectura, con «Corregir» para volver a las cajas. Mientras está pendiente de validar se ven las cajas (con su marca).
+   Sin las cajas en pantalla, collect() conserva lo que había (lee sólo si existe #f_relatoIngreso). */
+function consultaArchivada(d){return !!editId&&!!d&&!!(d.relatoIngreso||d.estudiosIngreso||d.preguntaStaff)&&!cargasNuevas().get(editId)}
+function consultaTextosHtml(d,editar){
+  if(editar||!consultaArchivada(d))return `<div class="fgrid" style="margin-top:14px">
+        <div class="field wide"><label>Relato del caso <span class="u">(como se lo contaría al grupo)</span></label><textarea id="f_relatoIngreso" rows="4">${esc(d.relatoIngreso||'')}</textarea></div>
+        <div class="field wide"><label>Estudios <span class="u">(hechos y pedidos)</span></label><textarea id="f_estudiosIngreso" rows="2">${esc(d.estudiosIngreso||'')}</textarea></div>
+        <div class="field wide"><label>Pregunta al staff</label><textarea id="f_preguntaStaff" rows="2">${esc(d.preguntaStaff||'')}</textarea></div>
+      </div>`;
+  const fila=(rot,v)=>v?`<div class="cons-arch-fila"><div class="cons-arch-rot">${rot}</div><div class="cons-arch-txt">${esc(v)}</div></div>`:'';
+  const partes=[d.relatoIngreso&&'relato',d.estudiosIngreso&&'estudios',d.preguntaStaff&&'pregunta'].filter(Boolean).join(', ');
+  return `<details class="cons-arch"><summary>Presentación al staff <span class="u">· ${partes}</span></summary>
+      ${fila('Relato',d.relatoIngreso)}${fila('Estudios',d.estudiosIngreso)}${fila('Pregunta al staff',d.preguntaStaff)}
+      <div class="cons-arch-pie"><button type="button" class="btn sm" id="consCorregir">Corregir</button></div></details>`}
+function consultaTextosArma(editar){const h=$('#consTextos');if(!h)return;
+  if($('#f_relatoIngreso')){draft.relatoIngreso=$('#f_relatoIngreso').value;draft.estudiosIngreso=$('#f_estudiosIngreso').value;draft.preguntaStaff=$('#f_preguntaStaff').value}
+  h.innerHTML=consultaTextosHtml(draft,editar);
+  const b=$('#consCorregir');if(b)b.onclick=()=>{consultaTextosArma(true);const t=$('#f_relatoIngreso');if(t)t.focus()}}
 function vForm(){
   const d=draft,isEdit=!!editId;const m=$('#main');
   /* Ningún valor guardado queda sin chip: lo que no está en el catálogo se muestra igual, marcado
@@ -6363,11 +6393,7 @@ function vForm(){
       </div>
       <div style="font-size:11.5px;color:var(--ink-3);margin:12px 0 8px;letter-spacing:.03em">ANTITROMBÓTICO PREVIO AL EVENTO · «NINGUNO» ES EXCLUYENTE</div>
       <div class="chips" id="chips_atPrevio">${ANTITROMB_PREVIO.concat((d.antitromboticoPrevio||[]).filter(x=>!ANTITROMB_PREVIO.includes(x))).map(x=>`<span class="chip ${ANTITROMB_PREVIO.includes(x)?'':'extra '}${(d.antitromboticoPrevio||[]).includes(x)?'on':''}" data-f="${esc(x)}">${esc(x)}</span>`).join('')}</div>
-      <div class="fgrid" style="margin-top:14px">
-        <div class="field wide"><label>Relato del caso <span class="u">(como se lo contaría al grupo)</span></label><textarea id="f_relatoIngreso" rows="4">${esc(d.relatoIngreso||'')}</textarea></div>
-        <div class="field wide"><label>Estudios <span class="u">(hechos y pedidos)</span></label><textarea id="f_estudiosIngreso" rows="2">${esc(d.estudiosIngreso||'')}</textarea></div>
-        <div class="field wide"><label>Pregunta al staff</label><textarea id="f_preguntaStaff" rows="2">${esc(d.preguntaStaff||'')}</textarea></div>
-      </div></div>
+      <div id="consTextos">${consultaTextosHtml(d)}</div></div>
 
     <div class="fsec" data-nav="Protocolos" id="secProto"><div class="st"><span class="num">I</span>Protocolos de investigación</div>
       ${PROTOS.length?`<div style="font-size:11.5px;color:var(--ink-3);margin:-6px 0 10px;letter-spacing:.03em">UN PROTOCOLO POR PACIENTE · TOCAR LA ETIQUETA ACTIVA LA QUITA</div>
@@ -7221,6 +7247,7 @@ function vForm(){
     toast('Ficha eliminada · se puede restaurar desde Configuración');
     resetBusq();editId=null;draft=blank();go('list')};
   m.querySelectorAll('input,textarea').forEach(el=>el.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter')saveForm()}));
+  consultaTextosArma();
   resMarcar();
   fnavArma();
 }
@@ -7249,7 +7276,7 @@ function resMarcar(){const h=$('#formHost');if(!h)return;
   const b=$('#resValidarBtn');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='Validando…';
     const id=editId,ok=await window.RNV_VALIDAR(id).catch(()=>false);
     if(!ok){b.disabled=false;b.textContent='Validar ficha';toast('No se pudo validar (¿sin conexión?): la marca queda');return}
-    if(editId===id){h.querySelectorAll('.de-residente').forEach(e=>e.classList.remove('de-residente'));box.remove()}
+    if(editId===id){h.querySelectorAll('.de-residente').forEach(e=>e.classList.remove('de-residente'));box.remove();consultaTextosArma()}
     navNuevasPintar();toast('Ficha validada: lo cargado queda en firme')}}
 function protoCodesHtml(d){
   const a=pAsig(d);

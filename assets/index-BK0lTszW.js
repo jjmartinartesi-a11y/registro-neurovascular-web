@@ -23188,7 +23188,8 @@ var CIFRADO_VALOR = [
 	"notas",
 	"relatoIngreso",
 	"estudiosIngreso",
-	"preguntaStaff"
+	"preguntaStaff",
+	"medicacionActual"
 ];
 var CIFRADO_NOTA = ["controles", "txCambios"];
 var esCifrado = (k) => CIFRADO_VALOR.includes(k) || CIFRADO_NOTA.includes(k);

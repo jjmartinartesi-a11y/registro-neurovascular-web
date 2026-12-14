@@ -6047,19 +6047,16 @@ function toggleDest(id){const p=DB.find(x=>x.id===id);if(!p)return;
   if(draft&&draft.id===id)draft.destacado=p.destacado;
   toast(p.destacado?'Caso destacado':'Se quitó el destacado')}
 /* La ficha se completa con blank() al abrirla (Fase 1.2): una ficha vieja o importada sin alguna lista (frvAtipicos…)
-   tumbaba el formulario. Es la misma normalización con que draftSucio() la compara; en la base no se escribe nada
+   tumbaba el formulario. La base de comparación de draftSucio() se toma al abrir (hcMarcarBase); en la base no se escribe nada
    hasta que se guarda. */
 function abrirFicha(id){const p=DB.find(x=>x.id===id);if(!p)return;if(cargasNuevas().has(id))cargasMarcar([id]);resetBusq();avisosPend=null;editId=id;draft=Object.assign(blank(),JSON.parse(JSON.stringify(p)));go('form');hcMarcarBase()}
 
-/* ¿Hay algo que se perdería al saltar a otra ficha? Editando: cualquier cambio contra lo guardado.
+/* ¿Hay algo que se perdería al saltar a otra ficha? Editando: lo que diga fichaCambios() (archivo 44).
    Ficha nueva: cualquier dato clínico — identificación y factores heredados no cuentan, los puso
-   el propio buscador. (ocsp se normaliza al abrir la ficha; comparar sin normalizar marcaría
-   sucia toda ficha vieja con ocsp string.) */
+   el propio buscador. */
 function draftSucio(){
   collect();
-  if(editId){const o=DB.find(p=>p.id===editId);if(!o)return false;
-    const norm=x=>JSON.stringify(presNorm(Object.assign(blank(),x,{ocsp:ocspList(x),territorio:terrList(x)})));
-    return norm(o)!==norm(draft)}
+  if(editId)return fichaCambios().length>0;
   const b=blank(),omitir=['id','nOrden','nombre','documento','sexo','protocolos','frv','frvAtipicos','tipo','ocsp'];
   return Object.keys(b).some(k=>{if(omitir.indexOf(k)>=0)return false;
     const v=draft[k];if(Array.isArray(v))return v.length>0;
@@ -7980,11 +7977,21 @@ function hcTexto(d,op){
    guardar» en casi todas. Por eso la base es el propio `draft` pasado por `collect()` al abrir la
    ficha (`hcMarcarBase`, desde `abrirFicha`) — la misma normalización de los dos lados. */
 let hcBase=null;
-function hcMarcarBase(){try{collect();hcBase={id:editId,s:JSON.stringify(draft)}}catch(e){hcBase=null}}
+function hcMarcarBase(){try{collect();hcBase={id:editId,d:JSON.parse(JSON.stringify(draft))}}catch(e){hcBase=null}}
+/* Campos de la ficha abierta que se perderían: los que cambiaron desde que se abrió Y no están ya en la base. Lo
+   segundo cubre lo que la app guarda al toque (estrella, imágenes, pedidos de reperfusión) sin una lista de
+   excepciones. Es el único criterio: lo usan el reporte, el salto a otra ficha y el cierre de la ventana (14/12: el
+   salto comparaba contra la base sin normalizar y avisaba «datos sin guardar» en fichas recién guardadas). */
+function fichaCambios(){
+  const o=DB.find(p=>p.id===editId);if(!o)return [];
+  const b=hcBase&&hcBase.id===editId?hcBase.d:null,j=JSON.stringify;
+  return [...new Set(Object.keys(draft).concat(Object.keys(b||o)))].filter(k=>
+    (!b||j(draft[k])!==j(b[k]))&&j(draft[k])!==j(o[k]));
+}
 function hcSinGuardar(){
   if(!editId)return true;
   if(!hcBase||hcBase.id!==editId)return false; /* sin base no se afirma nada */
-  return JSON.stringify(draft)!==hcBase.s;
+  return fichaCambios().length>0;
 }
 function openHcReport(){
   collect();

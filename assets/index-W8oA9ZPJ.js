@@ -23053,7 +23053,7 @@ function diferencias(sombra, db, elegible, ahora, nuevoId, permitido) {
 		noElegibles
 	};
 }
-function sembrarEn(db, sombra, filas) {
+function sembrarEn(db, sombra, filas, nuevas) {
 	const sinMediaId = (v) => Array.isArray(v) ? v.map((x) => {
 		if (!x || typeof x !== "object") return x;
 		const { media_id: _m, ...r } = x;
@@ -23080,6 +23080,7 @@ function sembrarEn(db, sombra, filas) {
 				id: x.id
 			});
 			agregadas++;
+			nuevas?.push(x.id);
 			continue;
 		}
 		if (Array.isArray(x.datos.imagenes) && canon(sinMediaId(x.datos.imagenes)) === canon(f.imagenes ?? null)) f.imagenes = copia(x.datos.imagenes);
@@ -23101,7 +23102,7 @@ function aplicarResultado(op, r) {
 	for (const [k, v] of Object.entries(r.campos || {})) if (typeof v === "object" && v.conflicto === "servidor") poner[k] = v.valor ?? null;
 	return { poner };
 }
-function incorporar(db, sombra, pendientes, filas) {
+function incorporar(db, sombra, pendientes, filas, nuevas) {
 	const pend = new Set(pendientes.flatMap((o) => Object.keys(o.campos).map((k) => o.fila_id + "\0" + k)));
 	const borrPend = new Set(pendientes.filter((o) => o.borrar).map((o) => o.fila_id));
 	let n = 0;
@@ -23130,6 +23131,7 @@ function incorporar(db, sombra, pendientes, filas) {
 				...copia(fila.datos),
 				id: fila.id
 			};
+			nuevas?.push(fila.id);
 			n++;
 			continue;
 		}
@@ -23151,6 +23153,21 @@ function incorporar(db, sombra, pendientes, filas) {
 		if (cambio) n++;
 	}
 	return n;
+}
+function adoptarPaciente(db, ids) {
+	const dig = (v) => String(v ?? "").replace(/\D/g, "");
+	const cambiadas = [];
+	for (const id of ids) {
+		const f = db.find((x) => x && x.id === id);
+		const doc = f ? dig(f.documento) : "";
+		if (!f || !doc || !f.pacienteId) continue;
+		if (db.some((x) => x && x !== f && x.pacienteId === f.pacienteId)) continue;
+		const pacs = new Set(db.filter((x) => x && x !== f && x.pacienteId && dig(x.documento) === doc).map((x) => String(x.pacienteId)));
+		if (pacs.size !== 1) continue;
+		f.pacienteId = [...pacs][0];
+		cambiadas.push(id);
+	}
+	return cambiadas;
 }
 var SIST = [
 	"id",
@@ -24415,7 +24432,9 @@ async function sembrar() {
 		}
 		if (data.length < 500) break;
 	}
-	const { agregadas } = sembrarEn(DB, est.sombra, filas);
+	const nuevas = [];
+	const { agregadas } = sembrarEn(DB, est.sombra, filas, nuevas);
+	if (rol === "jefe") adoptarPaciente(DB, nuevas);
 	est.rev = rev;
 	await guardarEstado();
 	save();
@@ -24432,7 +24451,9 @@ async function bajar() {
 			...x,
 			datos: await abrirFila(x.id, x.datos)
 		});
-		const n = incorporar(DB, est.sombra, est.cola, filas);
+		const nuevas = [];
+		let n = incorporar(DB, est.sombra, est.cola, filas, nuevas);
+		if (rol === "jefe" && adoptarPaciente(DB, nuevas).length && !n) n = 1;
 		est.rev = Math.max(est.rev, ...data.map((x) => Number(x.rev)));
 		await guardarEstado();
 		if (n) {

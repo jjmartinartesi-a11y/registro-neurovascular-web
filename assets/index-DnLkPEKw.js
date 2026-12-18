@@ -22365,7 +22365,31 @@ var catalogos_default = {
 		"Otra (no es gran vaso)"
 	],
 	MODO_ING_FUERA_DE_PLANILLA: ["Internado en otra institución"],
-	SEDES_ALLENDE: ["Sanatorio Allende Nueva Córdoba", "Sanatorio Allende Cerro"]
+	SEDES_ALLENDE: ["Sanatorio Allende Nueva Córdoba", "Sanatorio Allende Cerro"],
+	CENTROS_CONOCIDOS: [
+		"Catamarca",
+		"Clínica Cruz Azul - San Francisco",
+		"Clínica Privada Savio - Rio III",
+		"Clínica San Martín - Villa María",
+		"Clínica Universitaria Reina Fabiola",
+		"Clínica Velez Sarsfield Norte",
+		"Hospital Carlos Paz",
+		"Hospital Córdoba",
+		"Hospital de Santa Rosa de Calamuchita",
+		"Hospital Italiano Córdoba",
+		"Hospital Iturraspe - San Francisco",
+		"Hospital Misericordia",
+		"Hospital Privado Córdoba",
+		"Hospital San Roque",
+		"INCOR - La Rioja",
+		"Instituto Médico Quirúrgico Mercado Luna - La Rioja",
+		"Sanatorio Aconcagua",
+		"Sanatorio Caroya",
+		"Sanatorio del Salvador",
+		"Sanatorio Parque",
+		"Sanatorio Punilla",
+		"Sanatorio San Roque"
+	]
 };
 // supabase/functions/_shared/textos.ts
 var LADO_CORTO = {
@@ -22757,6 +22781,7 @@ var FRV_CONSULTA = [
 var C = catalogos_default;
 var lst = (k) => C[k];
 var INTERNADO_AQUI = "Internado en este Sanatorio";
+var LLEGA_DERIVADO = "Derivado de otro centro";
 var sedesCon = (v) => {
 	const L = lst("SEDES_ALLENDE").slice();
 	if (typeof v === "string" && v && !L.includes(v)) L.push(v);
@@ -22785,6 +22810,9 @@ function vConsulta() {
         <label>Sexo<select id="c_sexo">${opciones(["F", "M"], d.sexo)}</select></label></div>
       <div class="rnv-cons-fila"><label>Llegada<select id="c_llegadaTipo">${opciones(lst("LLEGADA"), d.llegadaTipo)}</select></label>
         <label>Modo de ingreso<select id="c_modoIngreso">${opciones(modos, d.modoIngreso)}</select></label></div>
+      <div class="rnv-cons-fila" id="c_deriva"${d.llegadaTipo === LLEGA_DERIVADO ? "" : " hidden"}>
+        <label>Centro que derivó<input id="c_centroDeriva" list="c_dl_centros" autocomplete="off" placeholder="Elegí de la lista o escribí el nombre" value="${esc(d.centroDeriva || "")}"></label>
+        <datalist id="c_dl_centros">${lst("CENTROS_CONOCIDOS").map((x) => `<option value="${esc(x)}">`).join("")}</datalist></div>
       <div class="rnv-cons-fila" id="c_sede"${d.modoIngreso === INTERNADO_AQUI ? "" : " hidden"}>
         <label>Sede de internación<select id="c_institucion">${opciones(sedesCon(d.institucion), d.institucion)}</select></label></div>
     </fieldset>
@@ -22833,6 +22861,9 @@ function vConsulta() {
 			}
 		});
 	});
+	m.querySelector("#c_llegadaTipo").addEventListener("change", (e) => {
+		m.querySelector("#c_deriva").hidden = e.target.value !== LLEGA_DERIVADO;
+	});
 	m.querySelector("#c_modoIngreso").addEventListener("change", (e) => {
 		m.querySelector("#c_sede").hidden = e.target.value !== INTERNADO_AQUI;
 	});
@@ -22867,6 +22898,7 @@ function leerConsulta() {
 	]) d[k] = v(k);
 	if (d.modoIngreso === INTERNADO_AQUI) d.institucion = v("institucion");
 	else if (lst("SEDES_ALLENDE").includes(String(d.institucion || ""))) d.institucion = "";
+	d.centroDeriva = d.llegadaTipo === LLEGA_DERIVADO ? v("centroDeriva") : "";
 	for (const k of [
 		"edad",
 		"nihss",

@@ -22475,6 +22475,19 @@ function hace(desde, hasta) {
 	const min = Math.max(0, Math.floor((hasta - desde) / 6e4)), h = Math.floor(min / 60);
 	return (h ? h + " h " : "") + min % 60 + " min";
 }
+function duracion(min) {
+	const m = Math.round(min);
+	if (m < 60) return m + " min";
+	if (m < 1440) return Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : "");
+	const t = Math.round(m / 60), dias = Math.floor(t / 24);
+	return dias + " día" + (dias !== 1 ? "s" : "") + (t % 24 ? " " + t % 24 + " h" : "");
+}
+function asisAviso(d) {
+	const dif = Math.round((lkwMs(d.asisFecha) - lkwMs(d.fechaLKW)) / 6e4), via = String(d.asisVia || "").toLowerCase();
+	const min = Number.isFinite(dif) ? dif : vacio$2(d.asisMin) ? NaN : Number(d.asisMin);
+	const f = lkwMs(d.asisFecha), p = Number.isFinite(f) ? partes(f) : null;
+	return [min >= 0 ? duracion(min) + " desde el inicio" : dif < 0 ? "fechas a revisar (anterior al inicio)" : p ? p.d + "/" + p.m + " " + p.hh + ":" + p.mm : "", via].filter(Boolean).join(" · ");
+}
 function repFaltan(d) {
 	const f = [];
 	if (vacio$2(d.inicioPuerta) && !String(d.tipoInicio || "").startsWith("Desconocido")) f.push("inicio-puerta");
@@ -22504,6 +22517,7 @@ function resumenWhatsApp(d, cat, quien, cargaIso) {
 		"Modo de ingreso: " + nn(d.modoIngreso),
 		"Tipo de evento: " + (vacio$2(d.tipo) ? "a definir" : String(d.tipo)),
 		"🕒 Inicio de síntomas: " + inicio,
+		"🚑 Primera asistencia médica: " + (asisAviso(d) || "sin dato"),
 		pl ? "Presentación: " + pl : "NIHSS: " + nn(nihTexto(d, cat))
 	];
 	if (siNo(d.deficitDiscap)) L.push("Déficit discapacitante: " + siNo(d.deficitDiscap));

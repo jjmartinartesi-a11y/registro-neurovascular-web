@@ -22822,6 +22822,12 @@ function vConsulta() {
       <label>Relato<textarea id="c_relatoIngreso" rows="4" placeholder="Síntomas, evolución, examen positivo…">${esc(d.relatoIngreso || "")}</textarea></label>
       <div class="rnv-cons-fila"><label>Inicio<select id="c_tipoInicio">${opciones(lst("TIPO_INICIO"), d.tipoInicio)}</select></label>
         <label>Fecha y hora<input id="c_fechaLKW" type="datetime-local" value="${esc(d.fechaLKW || "")}"></label></div>
+      <div class="rnv-cons-sub">Primera asistencia médica (la primera por este evento, en cualquier institución). Si no se sabe la hora, poné el tiempo aproximado desde el inicio.</div>
+      <div class="rnv-cons-fila"><label>Por dónde<select id="c_asisVia">${opciones(ASIS_VIA, d.asisVia)}</select></label>
+        <label>Fecha y hora<input id="c_asisFecha" type="datetime-local" value="${esc(d.asisFecha || "")}"></label></div>
+      <div class="rnv-cons-fila" id="c_asisMan"><label>Tiempo aproximado<input id="c_asisCant" type="number" min="0" step="any" inputmode="decimal" value="${typeof d.asisMin === "number" ? d.asisMin / ASIS_UNI[asisUnidad(d.asisMin)][1] : ""}"></label>
+        <label>Unidad<select id="c_asisUni">${Object.entries(ASIS_UNI).map(([k, x]) => `<option value="${k}"${k === asisUnidad(d.asisMin) ? " selected" : ""}>${x[0]}</option>`).join("")}</select></label></div>
+      <div class="rnv-res-sub" id="c_asisHint" aria-live="polite"></div>
     </fieldset>
     <fieldset><legend>Examen</legend>
       <div class="rnv-cons-fila"><label>NIHSS<input id="c_nihss" type="number" min="0" max="42" inputmode="numeric" value="${esc(d.nihss ?? "")}"></label>
@@ -22870,12 +22876,41 @@ function vConsulta() {
 	m.querySelector("#c_tipo").addEventListener("change", (e) => {
 		m.querySelector("#c_abcd2").hidden = e.target.value !== "AIT";
 	});
+	const asis = () => {
+		const t = leerAsis({
+			...d,
+			fechaLKW: horaDe("c_fechaLKW")
+		}), c = asisCalc(t), v = asisTiempo(t);
+		m.querySelector("#c_asisMan").hidden = c != null;
+		m.querySelector("#c_asisHint").textContent = c != null && c < 0 ? "La primera asistencia es anterior al inicio de los síntomas: revisá las fechas." : v != null ? "Desde el inicio de los síntomas hasta la primera asistencia: " + asisFmt(v) + "." : "";
+	};
+	[
+		"c_fechaLKW",
+		"c_asisFecha",
+		"c_asisCant",
+		"c_asisUni"
+	].forEach((id) => ["input", "change"].forEach((ev) => m.querySelector("#" + id).addEventListener(ev, asis)));
+	asis();
 	m.querySelector("#c_mandar").addEventListener("click", () => guardarConsulta(true));
 	m.querySelector("#c_completa").addEventListener("click", () => {
 		leerConsulta();
 		completa = true;
 		go("form");
 	});
+}
+var horaDe = (id) => {
+	const x = document.getElementById(id).value;
+	return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x) ? x.slice(0, 16) : "";
+};
+function leerAsis(d) {
+	const val = (id) => document.getElementById(id).value;
+	const x = val("c_asisCant").trim(), n = Number(x);
+	d.asisVia = val("c_asisVia");
+	d.asisFecha = horaDe("c_asisFecha");
+	d.asisMin = x === "" || !Number.isFinite(n) || n < 0 ? null : Math.round(n * ASIS_UNI[val("c_asisUni")][1]);
+	const c = asisCalc(d);
+	if (c != null && c >= 0) d.asisMin = null;
+	return d;
 }
 function leerConsulta() {
 	const v = (id) => (document.getElementById("c_" + id)?.value ?? "").trim();
@@ -22906,7 +22941,8 @@ function leerConsulta() {
 		"taDiast",
 		"glucemia"
 	]) d[k] = n(k);
-	d.fechaLKW = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v("fechaLKW")) ? v("fechaLKW").slice(0, 16) : "";
+	d.fechaLKW = horaDe("c_fechaLKW");
+	leerAsis(d);
 	if (!d.fechaACV && d.fechaLKW) d.fechaACV = String(d.fechaLKW).slice(0, 10);
 	if (d.tipo === "AIT") {
 		d.abcd2Clin = v("abcd2Clin");

@@ -25225,5 +25225,24 @@ async function arrancar() {
 	pintar();
 }
 // src/web/main.ts
-registerSW({ immediate: true });
+function recargarCuandoSePueda() {
+	const el = document.activeElement;
+	if (view === "form" || _noGuardado.size > 0 || _idbPend > 0 || !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) {
+		setTimeout(recargarCuandoSePueda, 2e3);
+		return;
+	}
+	location.reload();
+}
+registerSW({
+	immediate: true,
+	onNeedReload: recargarCuandoSePueda,
+	onRegisteredSW: (_url, reg) => {
+		let ultima = Date.now();
+		document.addEventListener("visibilitychange", () => {
+			if (!reg || document.visibilityState !== "visible" || Date.now() - ultima < 6e4) return;
+			ultima = Date.now();
+			reg.update().catch(() => {});
+		});
+	}
+});
 ARRANQUE.then(() => iniciar());

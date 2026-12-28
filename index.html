@@ -3245,13 +3245,15 @@ function protosOlvidarBorrados(ids){lsSet(PDEL_KEY,JSON.stringify(protosBorrados
 /* Pone el catálogo ya reconciliado con el servidor. `remap`: etiqueta que cambió de id (misma, creada en dos dispositivos). */
 function protosReemplazar(c,remap){const antes=PROTOS;PROTOS=c;if(saveProtos()===false){PROTOS=antes;return false}
   const pasar=p=>{let n=0;pAsigs(p).forEach(a=>{if(remap[a.id]){a.id=remap[a.id];n=1}});return n};
-  let n=0;DB.forEach(p=>{n+=pasar(p)});if(typeof draft!=='undefined'&&draft)pasar(draft);
+  let n=0;DB.forEach(p=>{n+=pasar(p)});
+  if(view==='form'&&draft){collectProtoCodes();pasar(draft);document.querySelectorAll('#protoCodes .pcode').forEach(i=>{if(remap[i.dataset.p])i.dataset.p=remap[i.dataset.p]})}
   if(remap[filters.proto])filters.proto=remap[filters.proto];
   if(cfgEdit&&!protoById(cfgEdit)){cfgEdit=remap[cfgEdit]||null;if(!cfgEdit)cfgDraft=null}
   if(n)save();
-  /* No se redibuja una pantalla donde se está escribiendo: la ficha y Configuración con el cursor en un campo. */
+  /* No se redibuja una pantalla donde se está escribiendo; en la ficha se actualizan sólo las opciones de protocolo. */
   const foco=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-  if(view!=='form'&&!foco){try{render()}catch(e){}}
+  if(view==='form'){try{protoSecRefrescar()}catch(e){}}
+  else if(!foco){try{render()}catch(e){}}
   return true}
 function protoUid(){return 'pr'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function protoById(id){return PROTOS.find(x=>x.id===id)||null}
@@ -6539,13 +6541,7 @@ function vForm(){
       <div id="consTextos">${consultaTextosHtml(d)}</div></div>
 
     <div class="fsec" data-nav="Protocolos" id="secProto"><div class="st"><span class="num">I</span>Protocolos de investigación</div>
-      ${protoOpciones(d).length?`<div style="font-size:11.5px;color:var(--ink-3);margin:-6px 0 10px;letter-spacing:.03em">UN PROTOCOLO POR PACIENTE · TOCAR LA ETIQUETA ACTIVA LA QUITA</div>
-      <div class="chips" id="chips_proto">${protoOpciones(d).map(pr=>{const a=pAsig(d);const on=!!a&&a.id===pr.id;
-        const fin=protoFin(pr),tt=[pr.descripcion,fin?'Protocolo finalizado':''].filter(Boolean).join(' · ');
-        return `<span class="chip proto ${on?'on':''}${fin?' fin':''}" data-p="${esc(pr.id)}" style="${protoTagVars(pr.color,fin)}"${tt?` title="${esc(tt)}"`:''}>${esc(pr.nombre)}</span>`}).join('')}</div>
-      <div id="protoCodes">${protoCodesHtml(d)}</div><div id="preselBox">${preselHtml(d)}</div>`
-      :`<div style="font-size:12.5px;color:var(--ink-3)">No hay protocolos activos. Creálos en <b>Configuración</b> y después vas a poder etiquetar pacientes acá.</div>
-        <div style="margin-top:12px"><button type="button" class="btn" id="f_protoCfg">${icon('gear')} Ir a Configuración</button></div>`}
+      <div id="protoSec">${protoSecHtml(d)}</div>
     </div>
 
     <div class="fsec" data-nav="Clasificación"><div class="st"><span class="num">2</span>Clasificación</div>
@@ -6940,17 +6936,7 @@ function vForm(){
     const b=$('#acoBox');if(b)b.innerHTML=acoGuiaHtml(draft)};
   const updFop=()=>{const sec=$('#fopSec');const show=(draft.frvAtipicos||[]).includes('FOP')||(draft.frvAtipicos||[]).includes('ASIA');if(sec)sec.style.display=show?'':'none';const sm=$('#fopSummary');if(sm){draft.ropeScore=ropeCompute(draft).score;draft.pascal=pascalCompute(draft);sm.innerHTML=fopSummaryHtml(draft);}};
   // protocolos de investigación
-  document.querySelectorAll('#chips_proto .chip').forEach(c=>c.onclick=()=>{
-    collectProtoCodes();
-    const id=c.dataset.p, actual=pAsig(draft), quitar=!!actual&&actual.id===id;
-    if(quitar)draft.protocolos=[];
-    else{const pr=protoById(id);if(!pr)return;
-      /* cambiar de protocolo no arrastra el código del anterior: es de otro estudio */
-      draft.protocolos=[{id,nombre:pr.nombre,color:pr.color,estado:pr.estado==='finalizado'?'finalizado':'activo',codigo:actual&&actual.id===id?actual.codigo:''}]}
-    document.querySelectorAll('#chips_proto .chip').forEach(x=>x.classList.toggle('on',!quitar&&x===c));
-    const host=$('#protoCodes');if(host){host.innerHTML=protoCodesHtml(draft);const f=host.querySelector('input');if(!quitar&&f)f.focus()}
-  });
-  if($('#f_protoCfg'))$('#f_protoCfg').onclick=()=>{collect();cfgFrom='form';go('cfg')};
+  protoSecAtar();
   /* Exclusividad de 'Alta sin medicación': tildarla limpia el resto, y tildar cualquier otra la quita.
      Se repinta el grupo entero desde `draft` (no se hace toggle sobre el chip) porque un clic puede
      apagar chips que no son el clickeado. */
@@ -7466,6 +7452,34 @@ function resMarcar(){const h=$('#formHost');if(!h)return;
 /* Se ofrecen sólo los activos (Juan, 28/12): a un estudio terminado no entra nadie más. El finalizado aparece
    únicamente en la ficha de quien ya está adentro, con su código. */
 function protoOpciones(d){const a=pAsig(d);return PROTOS.filter(pr=>!protoFin(pr)||(!!a&&a.id===pr.id))}
+function protoSecHtml(d){return protoOpciones(d).length?`<div style="font-size:11.5px;color:var(--ink-3);margin:-6px 0 10px;letter-spacing:.03em">UN PROTOCOLO POR PACIENTE · TOCAR LA ETIQUETA ACTIVA LA QUITA</div>
+      <div class="chips" id="chips_proto">${protoOpciones(d).map(pr=>{const a=pAsig(d);const on=!!a&&a.id===pr.id;
+        const fin=protoFin(pr),tt=[pr.descripcion,fin?'Protocolo finalizado':''].filter(Boolean).join(' · ');
+        return `<span class="chip proto ${on?'on':''}${fin?' fin':''}" data-p="${esc(pr.id)}" style="${protoTagVars(pr.color,fin)}"${tt?` title="${esc(tt)}"`:''}>${esc(pr.nombre)}</span>`}).join('')}</div>
+      <div id="protoCodes">${protoCodesHtml(d)}</div><div id="preselBox">${preselHtml(d)}</div>`
+      :`<div style="font-size:12.5px;color:var(--ink-3)">No hay protocolos activos. Creálos en <b>Configuración</b> y después vas a poder etiquetar pacientes acá.</div>
+        <div style="margin-top:12px"><button type="button" class="btn" id="f_protoCfg">${icon('gear')} Ir a Configuración</button></div>`}
+function protoSecAtar(){
+  document.querySelectorAll('#chips_proto .chip').forEach(c=>c.onclick=()=>{
+    collectProtoCodes();
+    const id=c.dataset.p, actual=pAsig(draft), quitar=!!actual&&actual.id===id;
+    if(quitar)draft.protocolos=[];
+    else{const pr=protoById(id);if(!pr)return;
+      /* cambiar de protocolo no arrastra el código del anterior: es de otro estudio */
+      draft.protocolos=[{id,nombre:pr.nombre,color:pr.color,estado:pr.estado==='finalizado'?'finalizado':'activo',codigo:actual&&actual.id===id?actual.codigo:''}]}
+    document.querySelectorAll('#chips_proto .chip').forEach(x=>x.classList.toggle('on',!quitar&&x===c));
+    const host=$('#protoCodes');if(host){host.innerHTML=protoCodesHtml(draft);const f=host.querySelector('input');if(!quitar&&f)f.focus()}
+  });
+  if($('#f_protoCfg'))$('#f_protoCfg').onclick=()=>{collect();cfgFrom='form';go('cfg')};
+}
+/* Llegó un catálogo nuevo con la ficha abierta (28/12: DAISEN bajó 8 s después de abrir la app y la ficha ya dibujada no lo
+   mostraba). Se redibujan sólo las opciones: ni el resto de la ficha ni el código que se esté escribiendo. */
+function protoSecRefrescar(){const sec=$('#protoSec');if(!sec||!draft)return;collectProtoCodes();
+  const nueva=document.createElement('div');nueva.innerHTML=protoSecHtml(draft);
+  const a=sec.querySelector('#chips_proto'),b=nueva.querySelector('#chips_proto');
+  if(a&&b){if(a.textContent===b.textContent&&a.children.length===b.children.length&&[...a.children].every((c,i)=>c.dataset.p===b.children[i].dataset.p))return;a.innerHTML=b.innerHTML}
+  else sec.innerHTML=nueva.innerHTML;
+  protoSecAtar();armChips(sec)}
 function protoCodesHtml(d){
   const a=pAsig(d);
   if(!a)return '<div style="font-size:11.5px;color:var(--ink-3);margin-top:12px">Sin protocolo asignado. Tocá una etiqueta para incluir al paciente y cargar su código.</div>';

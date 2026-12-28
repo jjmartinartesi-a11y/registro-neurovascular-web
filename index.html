@@ -3601,15 +3601,33 @@ function applyProtoCambios(){let hechos=[];try{hechos=JSON.parse(localStorage.ge
   if(ch){saveProtos();lsSet(PCHG_KEY,JSON.stringify(hechos),'el historial de protocolos')}}
 /* Catálogo inicial: los tres estudios en curso, editables y borrables como cualquier otro.
    Solo se siembra si la clave NUNCA existió — si Juan los borra, no vuelven. */
-const PROTOS_SEED=[{nombre:'LIBREXIA',color:'#0E6E7A'},{nombre:'OCEANIC',color:'#1D4ED8'},{nombre:'TENACITY',color:'#B45309'}];
+/* `id` FIJO (28/12): son los de la base de la Mac. Con uno al azar por dispositivo, el celular sembraba su
+   propio OCEANIC y al bajar las fichas reconcileProtos() sumaba el de la Mac: la etiqueta salía dos veces. */
+const PROTOS_SEED=[{id:'prmsnso31nathz',nombre:'LIBREXIA',color:'#0E6E7A'},{id:'prmsnso31nuuhw',nombre:'OCEANIC',color:'#1D4ED8'},{id:'prmsnso31nrale',nombre:'TENACITY',color:'#B45309'}];
 function seedProtos(){
   if(localStorage.getItem(PKEY)!==null)return;
-  PROTOS=PROTOS_SEED.map(p=>({id:protoUid(),nombre:p.nombre,color:p.color,descripcion:''}));
+  PROTOS=PROTOS_SEED.map(p=>({id:p.id,nombre:p.nombre,color:p.color,descripcion:''}));
   saveProtos();}
-function reconcileProtos(){let ch=false;
-  DB.forEach(p=>pAsigs(p).forEach(a=>{if(!protoById(a.id)){
-    PROTOS.push({id:a.id,nombre:a.nombre||'(sin nombre)',color:a.color||nextProtoColor(),descripcion:'',estado:a.estado==='finalizado'?'finalizado':'activo'});ch=true}}));
-  if(ch)saveProtos();}
+/* Un nombre = una etiqueta. Junta las repetidas del catálogo en una sola: queda la del id fijo; si no está,
+   la que usan más fichas. Conserva los datos que sólo tenía la otra, y «finalizado» gana. Devuelve {idViejo:idQueQueda}. */
+function unirProtosRepetidos(){const de={},k=n=>String(n||'').trim().toLowerCase(),grupos=new Map();
+  PROTOS.forEach(pr=>{const n=k(pr.nombre)||pr.id;grupos.has(n)?grupos.get(n).push(pr):grupos.set(n,[pr])});
+  PROTOS=[...grupos].map(([n,g])=>{const fijo=(PROTOS_SEED.find(s=>k(s.nombre)===n)||{}).id;
+    const q=g.find(x=>x.id===fijo)||g.slice().sort((a,b)=>protoCount(b.id)-protoCount(a.id))[0];
+    g.forEach(x=>{if(x===q)return;de[x.id]=q.id;
+      if(x.estado==='finalizado'&&q.estado!=='finalizado'){q.estado='finalizado';q.fechaFin=x.fechaFin||''}
+      Object.keys(x).forEach(c=>{if(q[c]===undefined||(q[c]===''&&c!=='monitor'&&c!=='fechaFin'))q[c]=x[c]})});
+    if(fijo&&q.id!==fijo&&!PROTOS.some(x=>x.id===fijo)){de[q.id]=fijo;Object.keys(de).forEach(v=>{if(de[v]===q.id)de[v]=fijo});q.id=fijo}
+    return q});
+  return de}
+function reconcileProtos(){const de=unirProtosRepetidos();let ch=Object.keys(de).length>0,fichas=false;
+  DB.forEach(p=>pAsigs(p).forEach(a=>{
+    if(de[a.id]){a.id=de[a.id];fichas=true}
+    if(protoById(a.id))return;
+    const igual=protoByName(a.nombre);   // mismo estudio, etiqueta creada en otro dispositivo
+    if(igual){a.id=igual.id;fichas=true;return}
+    PROTOS.push({id:a.id,nombre:a.nombre||'(sin nombre)',color:a.color||nextProtoColor(),descripcion:'',estado:a.estado==='finalizado'?'finalizado':'activo'});ch=true}));
+  if(ch)saveProtos();if(fichas)save();}
 /* ---------- normalización de factores de riesgo (migración del Excel) ---------- */
 function normList(arr,alias){const out=[];(arr||[]).forEach(v=>{const k=String(v==null?'':v).trim();
   const c=alias[k]||k;if(c&&out.indexOf(c)<0)out.push(c)});return out}
@@ -6504,12 +6522,12 @@ function vForm(){
       <div id="consTextos">${consultaTextosHtml(d)}</div></div>
 
     <div class="fsec" data-nav="Protocolos" id="secProto"><div class="st"><span class="num">I</span>Protocolos de investigación</div>
-      ${PROTOS.length?`<div style="font-size:11.5px;color:var(--ink-3);margin:-6px 0 10px;letter-spacing:.03em">UN PROTOCOLO POR PACIENTE · TOCAR LA ETIQUETA ACTIVA LA QUITA</div>
-      <div class="chips" id="chips_proto">${PROTOS.map(pr=>{const a=pAsig(d);const on=!!a&&a.id===pr.id;
+      ${protoOpciones(d).length?`<div style="font-size:11.5px;color:var(--ink-3);margin:-6px 0 10px;letter-spacing:.03em">UN PROTOCOLO POR PACIENTE · TOCAR LA ETIQUETA ACTIVA LA QUITA</div>
+      <div class="chips" id="chips_proto">${protoOpciones(d).map(pr=>{const a=pAsig(d);const on=!!a&&a.id===pr.id;
         const fin=protoFin(pr),tt=[pr.descripcion,fin?'Protocolo finalizado':''].filter(Boolean).join(' · ');
         return `<span class="chip proto ${on?'on':''}${fin?' fin':''}" data-p="${esc(pr.id)}" style="${protoTagVars(pr.color,fin)}"${tt?` title="${esc(tt)}"`:''}>${esc(pr.nombre)}</span>`}).join('')}</div>
       <div id="protoCodes">${protoCodesHtml(d)}</div><div id="preselBox">${preselHtml(d)}</div>`
-      :`<div style="font-size:12.5px;color:var(--ink-3)">Todavía no hay protocolos definidos. Creálos en <b>Configuración</b> y después vas a poder etiquetar pacientes acá.</div>
+      :`<div style="font-size:12.5px;color:var(--ink-3)">No hay protocolos activos. Creálos en <b>Configuración</b> y después vas a poder etiquetar pacientes acá.</div>
         <div style="margin-top:12px"><button type="button" class="btn" id="f_protoCfg">${icon('gear')} Ir a Configuración</button></div>`}
     </div>
 
@@ -7428,6 +7446,9 @@ function resMarcar(){const h=$('#formHost');if(!h)return;
     if(!ok){b.disabled=false;b.textContent='Validar ficha';toast('No se pudo validar (¿sin conexión?): la marca queda');return}
     if(editId===id){h.querySelectorAll('.de-residente').forEach(e=>e.classList.remove('de-residente'));box.remove();consultaTextosArma()}
     navNuevasPintar();toast('Ficha validada: lo cargado queda en firme')}}
+/* Se ofrecen sólo los activos (Juan, 28/12): a un estudio terminado no entra nadie más. El finalizado aparece
+   únicamente en la ficha de quien ya está adentro, con su código. */
+function protoOpciones(d){const a=pAsig(d);return PROTOS.filter(pr=>!protoFin(pr)||(!!a&&a.id===pr.id))}
 function protoCodesHtml(d){
   const a=pAsig(d);
   if(!a)return '<div style="font-size:11.5px;color:var(--ink-3);margin-top:12px">Sin protocolo asignado. Tocá una etiqueta para incluir al paciente y cargar su código.</div>';

@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src https://script.google.com https://script.googleusercontent.com https://clinicaltrials.gov https://xynzajsqixkohvbezsvy.supabase.co">
 <title>Registro Neurovascular</title>
 <meta name="theme-color" content="#0E6E7A">
-  <script type="module" crossorigin src="./assets/index-CrMoevbo.js"></script>
+  <script type="module" crossorigin src="./assets/index-6dxty6Rm.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-Bzl9sgCP.css">
 <link rel="manifest" href="./manifest.webmanifest"></head>
 <body>
@@ -3235,7 +3235,24 @@ const PKEY='registro_neurovascular_protocolos_v1';
 const PROTO_COLORS=['#0E6E7A','#B45309','#7C3AED','#BE123C','#1D4ED8','#0F766E','#C2410C','#4D7C0F','#DB2777','#0891B2','#9333EA','#475569'];
 let PROTOS=loadProtos();
 function loadProtos(){try{const r=localStorage.getItem(PKEY);const a=r?JSON.parse(r):[];return Array.isArray(a)?a.filter(x=>x&&x.id):[]}catch(e){return[]}}
-function saveProtos(){return lsSet(PKEY,JSON.stringify(PROTOS),'los protocolos')}
+function saveProtos(){const ok=lsSet(PKEY,JSON.stringify(PROTOS),'los protocolos');if(window.RNV_TRAS_PROTOS)window.RNV_TRAS_PROTOS();return ok}
+/* Sincronización del catálogo (28/12, src/web/protocolos.ts). Un borrado viaja sólo si Juan lo pidió: queda anotado acá
+   hasta que el servidor lo confirma. Que una etiqueta falte del catálogo no la borra en los otros dispositivos. */
+const PDEL_KEY='registro_neurovascular_protos_borrados';
+function protosBorrados(){try{const a=JSON.parse(localStorage.getItem(PDEL_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function protoAnotarBorrado(id){lsSet(PDEL_KEY,JSON.stringify([...new Set([...protosBorrados(),id])]),'los protocolos eliminados')}
+function protosOlvidarBorrados(ids){lsSet(PDEL_KEY,JSON.stringify(protosBorrados().filter(x=>!ids.includes(x))),'los protocolos eliminados')}
+/* Pone el catálogo ya reconciliado con el servidor. `remap`: etiqueta que cambió de id (misma, creada en dos dispositivos). */
+function protosReemplazar(c,remap){const antes=PROTOS;PROTOS=c;if(saveProtos()===false){PROTOS=antes;return false}
+  const pasar=p=>{let n=0;pAsigs(p).forEach(a=>{if(remap[a.id]){a.id=remap[a.id];n=1}});return n};
+  let n=0;DB.forEach(p=>{n+=pasar(p)});if(typeof draft!=='undefined'&&draft)pasar(draft);
+  if(remap[filters.proto])filters.proto=remap[filters.proto];
+  if(cfgEdit&&!protoById(cfgEdit)){cfgEdit=remap[cfgEdit]||null;if(!cfgEdit)cfgDraft=null}
+  if(n)save();
+  /* No se redibuja una pantalla donde se está escribiendo: la ficha y Configuración con el cursor en un campo. */
+  const foco=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if(view!=='form'&&!foco){try{render()}catch(e){}}
+  return true}
 function protoUid(){return 'pr'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function protoById(id){return PROTOS.find(x=>x.id===id)||null}
 function protoByName(n){const k=String(n||'').trim().toLowerCase();return k?(PROTOS.find(x=>String(x.nombre).trim().toLowerCase()===k)||null):null}
@@ -9183,7 +9200,7 @@ function vCfg(){
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{cfgDel=b.dataset.del;vCfg()});
   document.querySelectorAll('[data-del-no]').forEach(b=>b.onclick=()=>{cfgDel=null;vCfg()});
   document.querySelectorAll('[data-del-ok]').forEach(b=>b.onclick=()=>{const id=b.dataset.delOk;
-    PROTOS=PROTOS.filter(x=>x.id!==id);saveProtos();
+    PROTOS=PROTOS.filter(x=>x.id!==id);protoAnotarBorrado(id);saveProtos();
     let n=0;DB.forEach(p=>{const a=pAsigs(p);const r=a.filter(x=>x.id!==id);if(r.length!==a.length){p.protocolos=r;n++}});
     if(n)save();
     if(filters.proto===id)filters.proto='';

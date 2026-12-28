@@ -23070,7 +23070,7 @@ function canon(v) {
 	return JSON.stringify(v);
 }
 var iniciales = (n) => String(n || "").trim().split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w.charAt(0).toUpperCase() + ".").join(" ");
-var igual = (a, b) => canon(a ?? null) === canon(b ?? null);
+var igual$1 = (a, b) => canon(a ?? null) === canon(b ?? null);
 var vacio$1 = (v) => v === null || v === void 0 || v === "" || Array.isArray(v) && !v.length || typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length;
 var copia = (x) => JSON.parse(JSON.stringify(x));
 function diferencias(sombra, db, elegible, ahora, nuevoId, permitido) {
@@ -23112,7 +23112,7 @@ function diferencias(sombra, db, elegible, ahora, nuevoId, permitido) {
 			if (k === "__borrada" || !ok(k, f)) continue;
 			if (permitido && !(k in prev) && vacio$1(f[k])) continue;
 			if (k in prev && vacio$1(f[k]) && vacio$1(prev[k])) continue;
-			if (!igual(f[k], prev[k])) campos[k] = {
+			if (!igual$1(f[k], prev[k])) campos[k] = {
 				nuevo: copia(f[k] ?? null),
 				base: copia(prev[k] ?? null)
 			};
@@ -23237,8 +23237,8 @@ function incorporar(db, sombra, pendientes, filas, nuevas) {
 		for (const k of /* @__PURE__ */ new Set([...Object.keys(fila.datos), ...Object.keys(s || {})])) {
 			if (k === "__borrada" || pend.has(fila.id + "\0" + k)) continue;
 			const srv = fila.datos[k] ?? null;
-			if (s && !igual(local[k], s[k]) && !(!(k in s) && vacio$1(local[k]))) continue;
-			if (!igual(local[k], srv)) {
+			if (s && !igual$1(local[k], s[k]) && !(!(k in s) && vacio$1(local[k]))) continue;
+			if (!igual$1(local[k], srv)) {
 				local[k] = copia(srv);
 				cambio = true;
 			}
@@ -24221,6 +24221,156 @@ async function subirMediaLocal(sb, enServidor, marca = () => {}) {
 	marca("fin" + (cambio ? " (guarda)" : ""));
 	if (cambio) save();
 }
+// src/web/protocolos.ts
+var clave = (n) => String(n || "").trim().toLowerCase();
+var nada = (v) => v === void 0 || v === null;
+var igual = (a, b) => canon(a ?? null) === canon(b ?? null);
+function mezclar(l, s, b, mandaLocal) {
+	const r = {};
+	for (const k of /* @__PURE__ */ new Set([
+		...Object.keys(l),
+		...Object.keys(s),
+		...b ? Object.keys(b) : []
+	])) {
+		let v;
+		if (b) v = igual(l[k], b[k]) ? s[k] : l[k];
+		else {
+			const [a, z] = mandaLocal ? [l[k], s[k]] : [s[k], l[k]];
+			v = nada(a) ? z : a;
+		}
+		if (!nada(v)) r[k] = v;
+	}
+	if (!b && r.estado !== "finalizado" && (l.estado === "finalizado" || s.estado === "finalizado")) {
+		const f = l.estado === "finalizado" ? l : s;
+		r.estado = "finalizado";
+		r.fechaFin = f.fechaFin || "";
+	}
+	return {
+		...r,
+		id: s.id
+	};
+}
+function reconciliar(locales, base, filas, borrados, uso, mandaLocal) {
+	const subir = [], remap = {}, nuevaBase = {}, catalogo = [];
+	const srv = new Map(filas.map((f) => [f.id, f]));
+	const quitar = new Set(borrados);
+	const vivas = filas.filter((f) => !f.borrado_en && !quitar.has(f.id)).sort((a, b) => a.creado_en.localeCompare(b.creado_en) || a.id.localeCompare(b.id));
+	const porNombre = /* @__PURE__ */ new Map();
+	for (const f of vivas) {
+		const n = clave(f.datos.nombre), q = n ? porNombre.get(n) : void 0;
+		if (q) {
+			remap[f.id] = q.id;
+			subir.push({
+				tipo: "borrar",
+				id: f.id,
+				rev: f.rev
+			});
+		} else porNombre.set(n || f.id, f);
+	}
+	for (const id of quitar) {
+		const f = srv.get(id);
+		if (f && !f.borrado_en) subir.push({
+			tipo: "borrar",
+			id,
+			rev: f.rev
+		});
+	}
+	const vistos = /* @__PURE__ */ new Set();
+	for (const l of locales) {
+		if (quitar.has(l.id)) continue;
+		if (!remap[l.id] && !srv.has(l.id)) {
+			const q = porNombre.get(clave(l.nombre));
+			if (q) remap[l.id] = q.id;
+		}
+		const id = remap[l.id] || l.id, f = srv.get(id);
+		if (vistos.has(id)) continue;
+		if (!f) {
+			vistos.add(id);
+			catalogo.push(l);
+			subir.push({
+				tipo: "alta",
+				id,
+				valor: l
+			});
+			continue;
+		}
+		if (f.borrado_en) {
+			if (uso(id)) {
+				vistos.add(id);
+				catalogo.push(l);
+			}
+			continue;
+		}
+		const s = {
+			...f.datos,
+			id
+		}, cambioId = id !== l.id;
+		const m = mezclar({
+			...l,
+			id
+		}, s, cambioId ? void 0 : base[id], mandaLocal && !cambioId);
+		vistos.add(id);
+		catalogo.push(m);
+		nuevaBase[id] = s;
+		if (!igual(m, s)) subir.push({
+			tipo: "cambio",
+			id,
+			valor: m,
+			rev: f.rev
+		});
+	}
+	for (const f of porNombre.values()) if (!vistos.has(f.id)) {
+		const s = {
+			...f.datos,
+			id: f.id
+		};
+		catalogo.push(s);
+		nuevaBase[f.id] = s;
+	}
+	return {
+		catalogo,
+		base: nuevaBase,
+		subir,
+		remap
+	};
+}
+async function sincronizarProtocolos(sb, app, base, mandaLocal) {
+	const { data, error } = await sb.from("protocolos").select("id, datos, borrado_en, creado_en, rev");
+	if (error) throw error;
+	const antes = app.leer(), borr = app.borrados();
+	const p = reconciliar(antes, base, data, borr, app.uso, mandaLocal);
+	p.base = structuredClone(p.base);
+	p.subir = structuredClone(p.subir);
+	if ((canon(p.catalogo) !== canon(antes) || Object.keys(p.remap).length) && !app.aplicar(p.catalogo, p.remap)) return base;
+	const fila = (v) => {
+		const { id: _id, ...datos } = v;
+		return {
+			nombre: String(v.nombre || ""),
+			color: v.color ?? null,
+			estado: v.estado ?? null,
+			datos
+		};
+	};
+	const listos = new Set(borr.filter((id) => !p.subir.some((x) => x.tipo === "borrar" && x.id === id)));
+	for (const x of p.subir) if (x.tipo === "alta") {
+		const { error: e } = await sb.from("protocolos").insert({
+			id: x.id,
+			...fila(x.valor)
+		});
+		if (e && e.code !== "23505") throw e;
+		if (!e) p.base[x.id] = x.valor;
+	} else {
+		const { data: d, error: e } = await sb.from("protocolos").update(x.tipo === "borrar" ? { borrado_en: (/* @__PURE__ */ new Date()).toISOString() } : fila(x.valor)).eq("id", x.id).eq("rev", x.rev).select("id");
+		if (e) throw e;
+		if (d.length) {
+			if (x.tipo === "borrar") listos.add(x.id);
+			else p.base[x.id] = x.valor;
+		} else if (x.tipo === "cambio" && base[x.id]) p.base[x.id] = base[x.id];
+		else if (x.tipo === "cambio") delete p.base[x.id];
+	}
+	if (listos.size) app.olvidarBorrados([...listos]);
+	return p.base;
+}
 // src/web/sync.ts
 var IDB = "rnv_sync";
 var sb;
@@ -24232,7 +24382,8 @@ var est = {
 	rechazos: [],
 	cif: {},
 	envio: {},
-	soloLocal: []
+	soloLocal: [],
+	protos: {}
 };
 var ilegibles = 0;
 var listo = false;
@@ -24624,6 +24775,20 @@ async function medido(paso, f) {
 		diag.ms[paso] = Math.round(performance.now() - t);
 	}
 }
+var appProtos = {
+	leer: () => PROTOS,
+	borrados: () => protosBorrados(),
+	uso: (id) => protoCount(id),
+	aplicar: (c, r) => protosReemplazar(c, r),
+	olvidarBorrados: (ids) => protosOlvidarBorrados(ids)
+};
+async function catalogoProtocolos() {
+	const b = await sincronizarProtocolos(sb, appProtos, est.protos, LOCAL);
+	if (canon(b) !== canon(est.protos)) {
+		est.protos = b;
+		await guardarEstado();
+	}
+}
 var mediaEnCurso = null;
 var MEDIA_TOPE_MS = 45e3;
 async function sincronizar() {
@@ -24645,6 +24810,7 @@ async function sincronizar() {
 			const enServidor = (id) => !!est.sombra[id] && !est.sombra[id].__borrada && !est.cola.some((o) => o.fila_id === id);
 			if (rol === "jefe") await medido("pedidos", () => sincronizarPedidos(enServidor));
 			await medido("bajar", bajar);
+			if (rol === "jefe") await medido("protocolos", catalogoProtocolos);
 			if (rol === "jefe") await medido("validacion", cargasResidentes);
 			if (rol === "residente") await medido("refrescar", () => refrescar());
 			const nueva = !mediaEnCurso;
@@ -24962,7 +25128,8 @@ async function cambioDeModo() {
 			rechazos: [],
 			cif: {},
 			envio: {},
-			soloLocal: []
+			soloLocal: [],
+			protos: {}
 		};
 		await guardarEstado();
 		await new Promise((ok) => {
@@ -24991,6 +25158,9 @@ async function iniciar(opc = {}) {
 		if (rol === "residente" && f.id) nuevaCarga(f.id);
 	};
 	window.RNV_TRAS_GUARDAR = encolar;
+	window.RNV_TRAS_PROTOS = () => {
+		if (listo && rol === "jefe") programar(800);
+	};
 	window.RNV_VALIDAR = (id) => rol === "jefe" ? validar(id) : Promise.resolve(false);
 	insignia();
 	let errLink = "";

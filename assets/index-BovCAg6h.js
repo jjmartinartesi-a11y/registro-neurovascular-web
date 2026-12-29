@@ -23072,6 +23072,8 @@ function canon(v) {
 var iniciales = (n) => String(n || "").trim().split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w.charAt(0).toUpperCase() + ".").join(" ");
 var igual$1 = (a, b) => canon(a ?? null) === canon(b ?? null);
 var vacio$1 = (v) => v === null || v === void 0 || v === "" || Array.isArray(v) && !v.length || typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length;
+var INTERRUPTORES = /* @__PURE__ */ new Set(["internadoActivo", "destacado"]);
+var deFabrica = (k, v) => vacio$1(v) || v === false && INTERRUPTORES.has(k);
 var copia = (x) => JSON.parse(JSON.stringify(x));
 function diferencias(sombra, db, elegible, ahora, nuevoId, permitido) {
 	const ok = (k, f) => !permitido || permitido(k, f);
@@ -23110,7 +23112,7 @@ function diferencias(sombra, db, elegible, ahora, nuevoId, permitido) {
 		const campos = {};
 		for (const k of /* @__PURE__ */ new Set([...Object.keys(f), ...Object.keys(prev)])) {
 			if (k === "__borrada" || !ok(k, f)) continue;
-			if (permitido && !(k in prev) && vacio$1(f[k])) continue;
+			if (permitido && !(k in prev) && deFabrica(k, f[k])) continue;
 			if (k in prev && vacio$1(f[k]) && vacio$1(prev[k])) continue;
 			if (!igual$1(f[k], prev[k])) campos[k] = {
 				nuevo: copia(f[k] ?? null),
@@ -23237,7 +23239,7 @@ function incorporar(db, sombra, pendientes, filas, nuevas) {
 		for (const k of /* @__PURE__ */ new Set([...Object.keys(fila.datos), ...Object.keys(s || {})])) {
 			if (k === "__borrada" || pend.has(fila.id + "\0" + k)) continue;
 			const srv = fila.datos[k] ?? null;
-			if (s && !igual$1(local[k], s[k]) && !(!(k in s) && vacio$1(local[k]))) continue;
+			if (s && !igual$1(local[k], s[k]) && !(!(k in s) && deFabrica(k, local[k]))) continue;
 			if (!igual$1(local[k], srv)) {
 				local[k] = copia(srv);
 				cambio = true;

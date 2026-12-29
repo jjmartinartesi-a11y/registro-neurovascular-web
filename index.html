@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src https://script.google.com https://script.googleusercontent.com https://clinicaltrials.gov https://xynzajsqixkohvbezsvy.supabase.co">
 <title>Registro Neurovascular</title>
 <meta name="theme-color" content="#0E6E7A">
-  <script type="module" crossorigin src="./assets/index-CD50iHHi.js"></script>
+  <script type="module" crossorigin src="./assets/index-BovCAg6h.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-Bzl9sgCP.css">
 <link rel="manifest" href="./manifest.webmanifest"></head>
 <body>
@@ -4132,11 +4132,13 @@ async function casoInit(marca){const m=typeof marca==='function'?marca:()=>{};
     casoMovida=false;return h}
   catch(e){m('casoInit: error '+(e&&e.name));return null}}
 /* Con gesto (clic): pide el permiso o, si nunca se eligió carpeta, abre el selector. */
-/* 23/11 (Juan: «no me deja dar acceso»): en la ventana --app de file:// Chrome tampoco contesta requestPermission sobre
-   el handle guardado (el diagnóstico de la Mac ya mostraba queryPermission sin respuesta) y el clic no hacía nada. Ahora
-   se espera 1,5 s y, sin respuesta, se abre el selector en la misma carpeta (`startIn`), que da el permiso nuevo. Si el
-   gesto ya venció, el botón pasa a «Elegir la carpeta» (otro clic abre el selector directo). Cada paso queda en
-   `registro_neurovascular_caso_diag` (sin datos de pacientes), que el respaldo copia. */
+/* 29/12 (Juan: «queda en Esperando a Chrome»): corrige lo del 23/11. Chrome SÍ contesta requestPermission: muestra un
+   cartel arriba a la izquierda de la ventana y la promesa espera la respuesta de Juan. El tope de 1,5 s lo tomaba como
+   «sin respuesta» y abría el selector con el cartel pendiente: Chrome lo rechaza (NotAllowedError) o lo deja colgado.
+   Ahora se espera el cartel sin tope y la galería dice dónde está; el selector queda como salida aparte
+   («Elegir otra carpeta»). Si contesta sin conceder (cartel cerrado), se abre el selector o, si el gesto venció, el
+   botón pasa a «Elegir la carpeta». Cada paso queda en `registro_neurovascular_caso_diag` (sin datos de pacientes),
+   que el respaldo copia. */
 function casoDiag(x){try{const k='registro_neurovascular_caso_diag';let a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(_){}
   a.push(new Date().toISOString()+' '+x);localStorage.setItem(k,JSON.stringify(a.slice(-30)))}catch(_){}}
 async function casoPedir(elegirOtra){
@@ -4146,9 +4148,12 @@ async function casoPedir(elegirOtra){
        handle viejo: pedir permiso sobre una ruta que no existe puede fallar. En ese caso se abre el
        selector, igual que con «Elegir otra carpeta» (24/10). */
     if(casoRoot&&!elegirOtra&&!casoMovida&&!casoElegir){
-      try{casoPerm=await Promise.race([casoRoot.requestPermission({mode:'readwrite'}),new Promise(r=>setTimeout(()=>r('sin respuesta'),1500))])}
-      catch(e){casoPerm='error '+(e&&e.name)}
-      casoDiag('requestPermission: '+casoPerm);
+      const h=casoRoot;let perm;
+      try{perm=await h.requestPermission({mode:'readwrite'})}catch(e){perm='error '+(e&&e.name)}
+      casoDiag('requestPermission: '+perm);
+      /* mientras el cartel esperaba, se eligió la carpeta por el otro botón: manda esa */
+      if(casoPerm==='granted'&&casoRoot)return casoRoot;
+      casoPerm=perm;
       if(casoPerm==='granted'&&await casoExiste(casoRoot)){casoElegir=false;return casoRoot}
       if(casoPerm==='denied'){toast('Chrome tiene bloqueado el acceso a la carpeta: elegila de nuevo con «Elegir otra carpeta».');return null}
       if(casoPerm==='granted')casoMovida=true;
@@ -4162,7 +4167,8 @@ async function casoPedir(elegirOtra){
       if(e&&e.name==='AbortError')return null;
       /* gesto vencido (SecurityError/NotAllowedError) o startIn inválido: otro clic abre el selector directo */
       if(op.startIn&&e&&e.name==='TypeError'){delete op.startIn;d=await window.showDirectoryPicker(op)}
-      else{casoElegir=true;toast('Chrome no contestó el permiso: tocá «Elegir la carpeta» y elegí la carpeta casos.');return null}}
+      else if(elegirOtra){toast('Chrome no abrió el selector: si hay un cartel de permiso arriba a la izquierda, contestalo primero.');return null}
+      else{casoElegir=true;toast('Chrome no dio el permiso: tocá «Elegir la carpeta» y elegí la carpeta casos.');return null}}
     /* Se pide la carpeta de la app; las imágenes van a su subcarpeta «casos». Si eligió «casos», es esa. */
     if(d.name!=='casos')d=await d.getDirectoryHandle('casos',{create:true});
     casoRoot=d;casoPerm='granted';casoMovida=false;casoElegir=false;await casoKv('root',d);casoDiag('carpeta elegida');return d}
@@ -4192,8 +4198,11 @@ async function casoGalRender(){
       :casoRoot
       ?`Chrome pide permiso para abrir la carpeta de imágenes en cada sesión.${L.length?` Esta ficha tiene ${L.length} imagen${L.length!==1?'es':''}.`:''}`
       :'Falta elegir dónde se guardan las imágenes. Elegí la carpeta <b>Registro-Neurovascular</b> (en tu carpeta personal → <b>ClaudeCode</b>): adentro se crea <b>casos</b>, con una subcarpeta por ficha.'}
-    <div class="caso-bar"><button type="button" class="btn sm primary" id="casoPerm">${icon('img')} ${casoElegir?'Elegir la carpeta':casoRoot&&!casoMovida?'Dar acceso a la carpeta':'Elegir carpeta'}</button>${casoRoot&&!casoMovida&&!casoElegir?'<button type="button" class="btn sm ghost" id="casoOtra">Elegir otra carpeta</button>':''}</div></div>`;
+    <div class="caso-bar"><button type="button" class="btn sm primary" id="casoPerm">${icon('img')} ${casoElegir?'Elegir la carpeta':casoRoot&&!casoMovida?'Dar acceso a la carpeta':'Elegir carpeta'}</button>${casoRoot&&!casoMovida&&!casoElegir?'<button type="button" class="btn sm ghost" id="casoOtra">Elegir otra carpeta</button>':''}</div>
+    <p class="caso-nota" id="casoEspera" role="status" hidden><b>Chrome abrió un cartel de permiso arriba a la izquierda de esta ventana.</b> Tocá «Permitir» ahí y las imágenes aparecen solas.</p></div>`;
     $('#casoPerm').onclick=async ev=>{const bt=ev.currentTarget;bt.disabled=true;bt.textContent='Esperando a Chrome…';
+      /* sólo cuando se pide permiso sobre la carpeta guardada hay cartel; si no, se abre el selector */
+      const av=$('#casoEspera');if(av&&casoRoot&&!casoMovida&&!casoElegir)av.hidden=false;
       if(await casoPedir(false))casoGalRender();else if(bt.isConnected){bt.disabled=false;casoGalRender()}};
     if($('#casoOtra'))$('#casoOtra').onclick=async()=>{if(await casoPedir(true))casoGalRender()};
     return}

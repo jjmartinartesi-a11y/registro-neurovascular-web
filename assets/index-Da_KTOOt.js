@@ -22593,6 +22593,7 @@ var ctx;
 var mis = /* @__PURE__ */ new Set();
 var pedidos = [];
 var ultimaAlta = "";
+var envioWa = null;
 var completa = false;
 var LS = () => "rnv_res_" + ctx.uid;
 function guardarLocal() {
@@ -22691,12 +22692,42 @@ function wa(id) {
 	if (!f) return;
 	window.open("https://wa.me/?text=" + encodeURIComponent(resumenWhatsApp(f, catalogos_default, ctx.nombre, String(f.creado || (/* @__PURE__ */ new Date()).toISOString()))), "_blank", "noopener");
 }
+async function mandarWa(id) {
+	if (envioWa?.id === id && envioWa.fase === "enviando") return;
+	ultimaAlta = "";
+	if (ctx.enServidor(id)) {
+		envioWa = null;
+		if (view === "list") vMisCargas();
+		wa(id);
+		return;
+	}
+	const mio = envioWa = {
+		id,
+		fase: "enviando"
+	};
+	if (view === "list") vMisCargas();
+	const subio = await ctx.enviar(id);
+	if (envioWa !== mio) return;
+	mio.fase = subio ? "enviada" : "falta";
+	if (view !== "list") return;
+	vMisCargas();
+	if (subio && navigator.userActivation?.isActive) wa(id);
+}
+function envioHtml() {
+	if (!envioWa) return "";
+	const { fase } = envioWa;
+	if (fase === "enviando") return "<div class=\"rnv-res-card\" role=\"status\"><b>Enviando la ficha…</b>Enseguida se abre WhatsApp. No cierres la app.</div>";
+	const boton = `<div><button type="button" class="btn sm primary" id="rnvWaYa">Abrir WhatsApp</button>
+      <button type="button" class="btn sm ghost" id="rnvWaListo">Listo</button></div>`;
+	return fase === "enviada" ? `<div class="rnv-res-card" role="status"><b>Ficha enviada ✓</b>Si WhatsApp no se abrió solo, tocá el botón.${boton}</div>` : `<div class="rnv-res-card alerta" role="status"><b>La ficha todavía no se envió</b>Quedó guardada en este teléfono. Podés mandar el resumen igual; después volvé a esta app con señal y esperá a que deje de decir «sin subir».${boton}</div>`;
+}
 function vMisCargas() {
 	barra();
 	const L = DB.filter((f) => f && mis.has(f.id)).sort((a, b) => String(b.creado || "").localeCompare(String(a.creado || "")));
-	const nueva = ultimaAlta && L.some((f) => f.id === ultimaAlta);
+	if (envioWa && !L.some((f) => f.id === envioWa.id)) envioWa = null;
+	const nueva = !envioWa && ultimaAlta && L.some((f) => f.id === ultimaAlta);
 	document.getElementById("main").innerHTML = `<div class="rnv-res">
-    ${nueva ? `<div class="rnv-res-card"><b>Carga guardada.</b> ¿Mandás el resumen al grupo de WhatsApp?
+    ${envioHtml()}${nueva ? `<div class="rnv-res-card"><b>Carga guardada.</b> ¿Mandás el resumen al grupo de WhatsApp?
       <div><button type="button" class="btn sm primary" data-wa="${esc(ultimaAlta)}">Resumen para WhatsApp</button>
       <button type="button" class="btn sm ghost" id="rnvResNo">Ahora no</button></div></div>` : ""}
     ${avisosHtml()}
@@ -22721,9 +22752,15 @@ function vMisCargas() {
 		vMisCargas();
 	});
 	m.querySelectorAll("[data-wa]").forEach((b) => b.addEventListener("click", () => {
-		wa(b.dataset.wa);
-		ultimaAlta = "";
+		mandarWa(b.dataset.wa);
 	}));
+	m.querySelector("#rnvWaYa")?.addEventListener("click", () => {
+		if (envioWa) wa(envioWa.id);
+	});
+	m.querySelector("#rnvWaListo")?.addEventListener("click", () => {
+		envioWa = null;
+		vMisCargas();
+	});
 	m.querySelectorAll("[data-ed]").forEach((b) => b.addEventListener("click", () => completar(b.dataset.ed)));
 }
 function completar(id) {
@@ -22986,14 +23023,11 @@ function guardarConsulta(mandar) {
 	DB.push(d);
 	save();
 	toast("Consulta guardada ✓");
-	if (mandar) {
-		wa(d.id);
-		ultimaAlta = "";
-	}
 	editId = null;
 	draft = blank();
 	completa = false;
 	go("list");
+	if (mandar) mandarWa(d.id);
 }
 function vPedidos() {
 	barra();
@@ -24223,6 +24257,23 @@ async function subirMediaLocal(sb, enServidor, marca = () => {}) {
 	marca("fin" + (cambio ? " (guarda)" : ""));
 	if (cambio) save();
 }
+// src/web/envio.ts
+var TOPE_ENVIO_MS = 6e3;
+async function esperarEnvio(e, tope = TOPE_ENVIO_MS, cada = 100, reintento = 1500) {
+	const fin = Date.now() + tope;
+	let proxima = 0;
+	while (Date.now() < fin) {
+		if (e.rechazada()) return false;
+		if (e.enServidor()) return true;
+		if (!e.conRed()) return false;
+		if (e.encolada() && Date.now() >= proxima) {
+			proxima = Date.now() + reintento;
+			e.subir().catch(() => {});
+		}
+		await new Promise((r) => setTimeout(r, cada));
+	}
+	return !e.rechazada() && e.enServidor();
+}
 // src/web/protocolos.ts
 var clave = (n) => String(n || "").trim().toLowerCase();
 var nada = (v) => v === void 0 || v === null;
@@ -24793,6 +24844,7 @@ async function catalogoProtocolos() {
 }
 var mediaEnCurso = null;
 var MEDIA_TOPE_MS = 45e3;
+var yaSubida = (id) => !!est.sombra[id] && !est.sombra[id].__borrada && !est.cola.some((o) => o.fila_id === id);
 async function sincronizar() {
 	if (!listo || !navigator.onLine) {
 		pintar();
@@ -25106,7 +25158,15 @@ async function quienSoy() {
 		uid,
 		nombre: p.nombre,
 		campos: new Map(campos.map((x) => [x.campo, x.grupo])),
-		pendiente: (id) => est.cola.some((o) => o.fila_id === id)
+		pendiente: (id) => est.cola.some((o) => o.fila_id === id),
+		enServidor: yaSubida,
+		enviar: (id) => esperarEnvio({
+			enServidor: () => yaSubida(id),
+			rechazada: () => est.rechazos.some((x) => x.fila === id),
+			encolada: () => est.cola.some((o) => o.fila_id === id),
+			conRed: () => navigator.onLine,
+			subir: sincronizar
+		})
 	});
 	return true;
 }

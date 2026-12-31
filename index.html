@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src https://script.google.com https://script.googleusercontent.com https://clinicaltrials.gov https://xynzajsqixkohvbezsvy.supabase.co">
 <title>Registro Neurovascular</title>
 <meta name="theme-color" content="#0E6E7A">
-  <script type="module" crossorigin src="./assets/index-cmOETFwk.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Bzl9sgCP.css">
+  <script type="module" crossorigin src="./assets/index-DGkByCvU.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D4ztf6EW.css">
 <link rel="manifest" href="./manifest.webmanifest"></head>
 <body>
 <title>Registro Neurovascular</title>
@@ -830,6 +830,37 @@
 .chips.de-residente{padding:6px 6px 6px 11px}
 .chips.de-residente .chip.on{font-weight:700;box-shadow:0 0 0 1.5px var(--warn)}
 
+
+/* Buscador flotante «Ir a la ficha» (31/12). Arriba del indicador de sincronización (abajo a la derecha) y debajo de los
+   carteles a pantalla completa (z-index 100). */
+#irA{position:fixed;right:14px;bottom:62px;z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+#irA>*{pointer-events:auto}
+#irBtn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent,#fff);font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(13,20,23,.22)}
+#irBtn svg{width:17px;height:17px}
+#irBtn:focus-visible,#irX:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#irPanel{width:min(420px,calc(100vw - 28px));box-sizing:border-box;background:var(--surface);border:1px solid var(--border-strong);border-radius:12px;box-shadow:0 14px 44px rgba(13,20,23,.28);overflow:hidden}
+#irPanel[hidden]{display:none}
+.ir-cab{display:flex;align-items:center;gap:9px;padding:10px 12px;color:var(--ink-3)}
+.ir-cab svg{width:17px;height:17px;flex:none}
+.ir-cab input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:3px 0}
+#irX{border:0;background:none;color:var(--ink-3);font-size:20px;line-height:1;cursor:pointer;padding:4px 7px;border-radius:6px}
+#irRes{max-height:min(420px,52vh);overflow:auto}
+#irRes:not(:empty){border-top:1px solid var(--border);padding:6px}
+.ir-pac{padding:5px 0}
+.ir-pac+.ir-pac{border-top:1px solid var(--border)}
+.ir-nom{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 8px;font-size:13.5px}
+.ir-doc{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.ir-ev{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:12.5px}
+.ir-ev:hover{background:var(--surface-2)}
+.ir-ev.sel{background:var(--accent-wash)}
+.ir-fch{font-family:var(--mono);font-size:12px}
+.ir-go{margin-left:auto;font-size:11.5px;color:var(--accent-ink);white-space:nowrap}
+.ir-nada{padding:9px 8px;font-size:12.5px;color:var(--ink-3)}
+.ir-aviso{padding:10px;border-radius:8px;background:var(--warn-wash);font-size:13px;line-height:1.5}
+.ir-bot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+/* En el celular, sólo el ícono, y más arriba: abajo está la barra de guardar de la ficha. El panel va arriba de todo: abajo lo taparía el teclado. */
+@media(max-width:720px){#irA{bottom:calc(108px + env(safe-area-inset-bottom))}#irPanel{position:fixed;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;width:auto}#irBtn{padding:14px}#irBtn span{display:none}#irBtn svg{width:20px;height:20px}#irRes{max-height:40vh}}
+@media print{#irA{display:none}}
 </style>
 
 <div class="app">
@@ -6256,8 +6287,9 @@ function abrirFicha(id){const p=DB.find(x=>x.id===id);if(!p)return;if(cargasNuev
 /* ¿Hay algo que se perdería al saltar a otra ficha? Editando: lo que diga fichaCambios() (archivo 44).
    Ficha nueva: cualquier dato clínico — identificación y factores heredados no cuentan, los puso
    el propio buscador. */
-function draftSucio(){
-  collect();
+function draftSucio(){collect();return borradorSucio()}
+/* Lo mismo sin leer la pantalla: para cuando la ficha no está a la vista y collect() no tiene de dónde leer. */
+function borradorSucio(){
   if(editId)return fichaCambios().length>0;
   const b=blank(),omitir=['id','nOrden','nombre','documento','sexo','protocolos','frv','frvAtipicos','tipo','ocsp'];
   return Object.keys(b).some(k=>{if(omitir.indexOf(k)>=0)return false;
@@ -11316,6 +11348,74 @@ function asisCard(f){const r=asisResumen(f),n=r.t.length;
     ${hbars(bandas,n,true,null,true)}
     <div class="hint" style="margin:18px 0 12px">Por dónde — sobre las mismas ${n}</div><div class="hbars">${vias}</div>
     ${lkw?`<p style="font-size:11.5px;color:var(--ink-3);margin:14px 0 0;line-height:1.55">En <b>${lkw}</b> el inicio es desconocido o al despertar: el tiempo se cuenta desde la última vez visto bien y puede ser mayor que el real.</p>`:''}</div>`}
+/* ---------- buscador flotante «Ir a la ficha» (2026-12-31, pedido de Juan) ----------
+   Botón fijo abajo a la derecha, en todas las vistas: se escribe el nombre o el DNI y se abre la ficha. Busca con
+   `buscarPac` (la misma regla que el campo Nombre) sobre toda la base, sin mirar los filtros. Una ficha es un EVENTO:
+   al paciente con varios se le muestran todos, el más reciente primero, y se elige.
+   Con datos sin guardar pide confirmación antes de saltar. El colaborador no lo tiene (web.css). */
+const IR_MAX=6;
+let irSel=0,irOps=[],irPend=null;
+function irAbierto(){const p=$('#irPanel');return !!p&&!p.hidden}
+/* Renglones elegibles, uno por evento, en el orden en que se ven. */
+function irOpciones(q){const R=buscarPac(q),vis=R.slice(0,IR_MAX);
+  return {pac:vis,mas:R.length-vis.length,ops:vis.flatMap(r=>r.evs.slice().reverse().map(p=>p.id))}}
+function irPintar(){
+  const q=$('#irQ').value,box=$('#irRes'),inp=$('#irQ');irPend=null;
+  const {pac,mas,ops}=irOpciones(q);irOps=ops;if(irSel>=ops.length)irSel=0;
+  inp.setAttribute('aria-expanded',String(ops.length>0));
+  if(ops.length)inp.setAttribute('aria-activedescendant','irOp'+irSel);else inp.removeAttribute('aria-activedescendant');
+  if(!ops.length){const t=normTxt(q),corto=/^\d{1,2}$/.test(soloDig(q))&&!/[a-z]/.test(t);
+    box.innerHTML=!t?'':`<div class="ir-nada" role="status">${corto?'Escribí al menos 3 números del DNI.':'Ningún paciente coincide con «'+esc(q.trim())+'».'}</div>`;return}
+  let i=-1;
+  box.innerHTML=pac.map(r=>`<div class="ir-pac"><div class="ir-nom"><b>${esc(r.nombre||'Sin nombre')}</b><span class="ir-doc">${esc(r.documento||'sin documento')}</span></div>`
+    +r.evs.slice().reverse().map(p=>{i++;
+      return `<div class="ir-ev${i===irSel?' sel':''}" role="option" id="irOp${i}" aria-selected="${i===irSel}" data-i="${i}">
+        <span class="ir-fch">${esc(evFecha(p))}</span><span class="pill ${tipoCls(p.tipo)}">${esc(p.tipo||'—')}</span><span class="frv-mini">${p.nOrden!=null?'Nº '+p.nOrden:''}</span><span class="ir-go">${view==='form'&&editId===p.id?'ficha abierta':'abrir →'}</span></div>`}).join('')+'</div>').join('')
+    +(mas>0?`<div class="ir-nada">y ${mas} más: seguí escribiendo</div>`:'');
+  const s=box.querySelector('.ir-ev.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'});
+}
+/* ¿Se pierde algo al saltar? En la ficha se lee la pantalla; en otra vista el borrador ya está al día (lo lee el menú). */
+function irPerderia(){return view==='form'?draftSucio():borradorSucio()}
+function irElegir(id,igual){
+  const p=DB.find(x=>x.id===id);if(!p)return;
+  if(editId===id){irCerrar();if(view!=='form')go('form');return} /* ya está abierta: no se recarga ni se pisa lo escrito */
+  if(!igual&&irPerderia()){irPend=id;
+    const quien=String(draft.nombre||'').trim();
+    $('#irRes').innerHTML=`<div class="ir-aviso" role="alert">La ficha ${quien?'de <b>'+esc(quien)+'</b>':'abierta'} tiene datos sin guardar: si abrís otra, se pierden.
+      <div class="ir-bot"><button type="button" class="btn sm primary" id="irNo">Volver a esa ficha</button><button type="button" class="btn sm danger" id="irSi">Abrir igual</button></div></div>`;
+    $('#irNo').onclick=()=>{irCerrar();if(view!=='form')go('form')};
+    $('#irSi').onclick=()=>irElegir(irPend,true);$('#irNo').focus();return}
+  irCerrar();abrirFicha(id);window.scrollTo(0,0);
+}
+function irAbrir(){
+  if(document.body.classList.contains('rnv-residente'))return;
+  /* con un cartel a pantalla completa (Términos, entrada, asistentes) no se abre detrás */
+  if([...document.querySelectorAll('.tc-overlay,.cartel-ov,#rnvEntrar,#rnvCflBox')].some(o=>o.style.display!=='none'))return;
+  $('#irPanel').hidden=false;$('#irBtn').setAttribute('aria-expanded','true');
+  irSel=0;const q=$('#irQ');q.value='';irPintar();q.focus()}
+function irCerrar(foco){const p=$('#irPanel');if(!p||p.hidden)return;p.hidden=true;irPend=null;$('#irQ').value='';$('#irRes').innerHTML='';
+  $('#irBtn').setAttribute('aria-expanded','false');if(foco)$('#irBtn').focus()}
+(()=>{
+  const mac=/Mac|iPhone|iPad/.test(navigator.platform||''),h=document.createElement('div');h.id='irA';
+  h.innerHTML=`<div id="irPanel" role="dialog" aria-label="Ir a la ficha de un paciente" hidden>
+      <div class="ir-cab">${icon('search')}<input id="irQ" type="text" role="combobox" aria-controls="irRes" aria-expanded="false" aria-autocomplete="list" aria-label="Nombre o DNI del paciente" placeholder="Nombre o DNI del paciente" autocomplete="off" spellcheck="false"><button type="button" id="irX" aria-label="Cerrar">×</button></div>
+      <div id="irRes" role="listbox" aria-label="Pacientes encontrados"></div></div>
+    <button type="button" id="irBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="Buscar paciente" title="Buscar paciente (${mac?'⌘':'Ctrl+'}K)">${icon('search')}<span>Buscar paciente</span></button>`;
+  document.body.appendChild(h);
+  $('#irBtn').onclick=()=>irAbierto()?irCerrar():irAbrir();
+  $('#irX').onclick=()=>irCerrar(true);
+  $('#irQ').oninput=()=>{irSel=0;irPintar()};
+  $('#irRes').addEventListener('click',e=>{const o=e.target.closest('.ir-ev');if(o)irElegir(irOps[+o.dataset.i])});
+  h.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&irAbierto()){e.preventDefault();e.stopPropagation();irCerrar(true);return}
+    if(e.target.id!=='irQ'||e.isComposing||!irOps.length||irPend)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();irSel=(irSel+(e.key==='ArrowDown'?1:-1)+irOps.length)%irOps.length;irPintar()}
+    else if(e.key==='Enter'){e.preventDefault();irElegir(irOps[irSel])}
+  });
+  document.addEventListener('keydown',e=>{
+    if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='k'){e.preventDefault();irAbierto()?irCerrar():irAbrir()}});
+  document.addEventListener('mousedown',e=>{if(irAbierto()&&!h.contains(e.target))irCerrar()});
+})();
 </script>
 
 </body>

@@ -49,7 +49,7 @@ body.rnv-sin-jefe .rnv-solo-jefe{display:none}
 
 /* Bloque F: la vista del residente. Sin menú lateral: arriba, quién es y tres pestañas. */
 body.rnv-residente .app{grid-template-columns:minmax(0,1fr);align-content:start}
-body.rnv-residente .side{display:none} /* marca, menú, importar/exportar, tema: nada de eso es del residente */
+body.rnv-residente .side,body.rnv-residente #irA{display:none} /* marca, menú, importar/exportar, tema: nada de eso es del residente */
 body.rnv-residente .rnv-res-oculto,body.rnv-residente .modo-bar,body.rnv-residente #secProto,body.rnv-residente #hcBtn,
 body.rnv-residente #delBtn,body.rnv-residente #headStar,body.rnv-residente #headTags{display:none!important}
 #rnvResBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--ink-2)}

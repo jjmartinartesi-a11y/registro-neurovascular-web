@@ -198,6 +198,34 @@ function registerSW(options = {}) {
 	registerPromise = register();
 	return updateServiceWorker;
 }
+// src/web/insignia.ts
+var svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+var NUBE = svg("<path d=\"M7 19a4.6 4.6 0 0 1-.7-9.15A6 6 0 0 1 17.9 11 4 4 0 0 1 17.5 19Z\"/><path class=\"m-ok\" d=\"m9.3 14.2 2 2 3.6-3.8\"/><path class=\"m-sube\" d=\"M12 16.6v-4.6M9.9 14 12 11.900l2.1 2.1\"/><path class=\"m-aviso\" d=\"M12 11.800v2.300M12 16.500v.01\"/>");
+var boton = (id, rotulo, d, jefe = true) => `<button type="button" class="rnv-sync-btn${jefe ? " rnv-solo-jefe" : ""}" id="${id}">${svg(d)}<span>${rotulo}</span></button>`;
+function insigniaCrear(doc) {
+	const el = doc.createElement("div");
+	el.id = "rnvSync";
+	el.dataset.estado = "sube";
+	el.innerHTML = `<div class="rnv-sync-est"><span class="rnv-sync-ico">${NUBE}</span><span class="rnv-sync-txt"><b>Conectando…</b></span>
+      <button type="button" class="btn sm" id="rnvSolo" hidden>Revisar</button></div>
+    <div class="rnv-sync-acc">` + boton("rnvCfl", "Conflictos", "<path d=\"M8 4v13M4.5 13.5 8 17l3.5-3.500M16 20V7M12.5 10.5 16 7l3.5 3.5\"/>") + boton("rnvRes", "Colaboradores", "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20a6.5 6.5 0 0 1 13 0M16 4.800a3.5 3.5 0 0 1 0 6.400M18 14.300a6.5 6.5 0 0 1 3.5 5.7\"/>") + boton("rnvBtnClave", "Contraseña", "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"m11 12 8.5-8.500M16 7l2.5 2.5\"/>") + boton("rnvSalir", "Salir", "<path d=\"M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10\"/>", false) + "</div>";
+	const pie = doc.querySelector(".side-foot");
+	if (pie) pie.prepend(el);
+	else doc.body.prepend(el);
+	return el;
+}
+function insigniaPintar(el, tono, estado, partes) {
+	el.dataset.tono = tono;
+	el.dataset.estado = estado;
+	const t = el.querySelector(".rnv-sync-txt"), b = el.ownerDocument.createElement("b"), d = el.ownerDocument.createElement("small");
+	b.textContent = partes[0];
+	d.textContent = partes.slice(1).join(" · ");
+	t.replaceChildren(b, ...d.textContent ? [" ", d] : []);
+}
+function insigniaArriba(doc) {
+	const el = doc.getElementById("rnvSync");
+	if (el) doc.body.prepend(el);
+}
 // node_modules/@supabase/supabase-js/dist/tracingRegistry.mjs
 var EXTRACTOR_KEY = Symbol.for("@supabase/supabase-js.traceContextExtractor");
 /**
@@ -23066,6 +23094,7 @@ function iniciar$2(c) {
 	ctx = c;
 	leerLocal();
 	document.body.classList.add("rnv-residente");
+	insigniaArriba(document);
 	const w = window;
 	const vFormApp = w.vForm;
 	w.vForm = () => {
@@ -24445,6 +24474,7 @@ var est = {
 var ilegibles = 0;
 var listo = false;
 var ultimoError = "";
+var ultimaVez = "";
 var errorDeRed = false;
 var programado;
 var rol = "";
@@ -24482,7 +24512,7 @@ function pintar() {
 	const el = document.getElementById("rnvSync");
 	if (!el) return;
 	const pend = est.cola.length;
-	let txt, tono;
+	let txt, tono, estado = "aviso";
 	if (!navigator.onLine) {
 		txt = "Sin conexión" + (pend ? ` · ${pend} cambio${pend > 1 ? "s" : ""} sin subir` : " · todo guardado en este dispositivo");
 		tono = "warn";
@@ -24492,9 +24522,11 @@ function pintar() {
 	} else if (pend) {
 		txt = `Subiendo ${pend} cambio${pend > 1 ? "s" : ""}…`;
 		tono = "warn";
+		estado = "sube";
 	} else {
 		txt = "Sincronizado";
 		tono = "good";
+		estado = "ok";
 	}
 	if (est.rechazos.length) {
 		txt += ` · ${est.rechazos.length} rechazado${est.rechazos.length > 1 ? "s" : ""}`;
@@ -24515,8 +24547,9 @@ function pintar() {
 		txt += ` · ${ilegibles} campo${ilegibles > 1 ? "s" : ""} cifrado${ilegibles > 1 ? "s" : ""} que no se pudo abrir`;
 		tono = "crit";
 	}
-	el.dataset.tono = tono;
-	el.querySelector(".rnv-sync-txt").textContent = txt;
+	if (tono === "good" && ultimaVez) txt += ` · Última vez ${ultimaVez}`;
+	else if (tono === "crit" || estado === "ok" && tono !== "good") estado = "aviso";
+	insigniaPintar(el, tono, estado, txt.split(" · "));
 }
 function encolar() {
 	if (!listo) return;
@@ -24888,6 +24921,11 @@ async function sincronizar() {
 			if ((nueva ? await medido("imagenes", () => Promise.race([mediaEnCurso || Promise.resolve(), tope])) : "tope") === "tope" && !/^sigue en curso/.test(diag.media || "")) diag.media = "sigue en curso (tope de 45 s) · " + diag.media;
 			ultimoError = "";
 			errorDeRed = false;
+			ultimaVez = (/* @__PURE__ */ new Date()).toLocaleTimeString("es-AR", {
+				hour: "2-digit",
+				minute: "2-digit",
+				hour12: false
+			});
 		} catch (e) {
 			ultimoError = describir(e);
 			errorDeRed = esDeRed(e);
@@ -24978,10 +25016,7 @@ function pantallaEntrada(aviso = "") {
 	});
 }
 function insignia() {
-	const el = document.createElement("div");
-	el.id = "rnvSync";
-	el.innerHTML = "<span class=\"rnv-sync-dot\"></span><span class=\"rnv-sync-txt\">Conectando…</span><button type=\"button\" class=\"rnv-sync-btn\" id=\"rnvSolo\" hidden>Revisar</button><button type=\"button\" class=\"rnv-sync-btn rnv-solo-jefe\" id=\"rnvCfl\">Conflictos</button><button type=\"button\" class=\"rnv-sync-btn rnv-solo-jefe\" id=\"rnvRes\">Colaboradores</button><button type=\"button\" class=\"rnv-sync-btn rnv-solo-jefe\" id=\"rnvBtnClave\">Contraseña</button><button type=\"button\" class=\"rnv-sync-btn\" id=\"rnvSalir\">Salir</button>";
-	document.body.prepend(el);
+	const el = insigniaCrear(document);
 	el.querySelector("#rnvSalir").addEventListener("click", async () => {
 		if (rol === "residente" && !confirm("¿Salir? Para volver a entrar vas a necesitar tu link personal.")) return;
 		await sb.auth.signOut();
@@ -25249,10 +25284,10 @@ async function iniciar(opc = {}) {
 function sinSesionLocal() {
 	const el = document.getElementById("rnvSync");
 	if (!el) return;
-	el.dataset.tono = "warn";
-	el.querySelector(".rnv-sync-txt").textContent = "Sin sincronizar con la nube";
+	insigniaPintar(el, "warn", "aviso", ["Sin sincronizar", "Entrá para subir los cambios a la nube"]);
+	el.dataset.sesion = "no";
 	const b = el.querySelector("#rnvSalir");
-	b.textContent = "Entrar";
+	b.querySelector("span").textContent = "Entrar";
 	b.replaceWith(b.cloneNode(true));
 	el.querySelector("#rnvSalir").addEventListener("click", async () => {
 		await pantallaEntrada();

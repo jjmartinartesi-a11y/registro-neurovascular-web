@@ -1,12 +1,28 @@
 /* Fase 2 · Bloque D: sólo la versión web. Usa los tokens de color de la app (src/estilos.css). */
-#rnvSync{position:fixed;right:14px;bottom:14px;z-index:900;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);
-  padding:7px 10px 7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);
-  font:12px/1.3 var(--sans);color:var(--ink-2)}
-#rnvSync .rnv-sync-dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
-#rnvSync[data-tono=good] .rnv-sync-dot{background:var(--good)}
-#rnvSync[data-tono=warn] .rnv-sync-dot{background:var(--warn)}
-#rnvSync[data-tono=crit] .rnv-sync-dot{background:var(--crit)}
-#rnvSync .rnv-sync-btn{border:0;background:none;color:var(--accent);font:inherit;cursor:pointer;padding:2px 4px}
+/* Sincronización y cuenta, al pie de la barra lateral (31/12): tarjeta de estado y accesos con el aspecto del menú. */
+#rnvSync{--t:var(--ink-3);--tw:var(--surface-2);display:flex;flex-direction:column;gap:4px;font:12.5px/1.35 var(--sans);color:var(--ink-2);padding-bottom:9px;margin-bottom:3px;border-bottom:1px solid var(--border)}
+#rnvSync[data-tono=good]{--t:var(--good);--tw:var(--good-wash)}
+#rnvSync[data-tono=warn]{--t:var(--warn);--tw:var(--warn-wash)}
+#rnvSync[data-tono=crit]{--t:var(--crit);--tw:var(--crit-wash)}
+.rnv-sync-est{display:flex;align-items:center;gap:10px;padding:2px 4px 6px}
+.rnv-sync-ico{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--tw);color:var(--t);transition:background .25s,color .25s}
+.rnv-sync-ico svg{width:20px;height:20px}
+.rnv-sync-ico [class^=m-]{display:none}
+#rnvSync[data-estado=ok] .m-ok,#rnvSync[data-estado=sube] .m-sube,#rnvSync[data-estado=aviso] .m-aviso{display:inline}
+#rnvSync[data-estado=sube] .m-sube{animation:rnvsube 1.1s ease-in-out infinite}
+@keyframes rnvsube{0%{transform:translateY(1.5px);opacity:.35}60%{transform:none;opacity:1}100%{transform:translateY(-1px);opacity:.35}}
+.rnv-sync-txt{flex:1;min-width:0;overflow-wrap:anywhere;max-height:7.5em;overflow:auto}
+.rnv-sync-txt b{display:block;font-weight:620;color:var(--ink)}
+.rnv-sync-txt small{display:block;font-size:11px;color:var(--ink-3)}
+#rnvSolo[hidden]{display:none} /* .btn le gana al atributo */
+.rnv-sync-acc{display:flex;flex-wrap:wrap;gap:1px}
+.rnv-sync-btn{flex:1 1 100%;display:flex;align-items:center;gap:10px;min-width:0;border:0;border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-size:13px;font-weight:520;text-align:left;cursor:pointer;padding:6px 9px}
+.rnv-sync-btn svg{width:16px;height:16px;flex:none;opacity:.85}
+.rnv-sync-btn:hover{background:var(--surface-2);color:var(--ink)}
+.rnv-sync-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+#rnvBtnClave{flex:1 1 auto}#rnvSalir{flex:0 1 auto}
+#rnvSync[data-sesion=no] .rnv-solo-jefe{display:none}
+@media(prefers-reduced-motion:reduce){#rnvSync .m-sube{animation:none!important}}
 #rnvEntrar,#rnvCflBox{position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;
   background:color-mix(in srgb,var(--bg) 85%,transparent);padding:16px}
 .rnv-entrar,.rnv-cfl{box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
@@ -21,12 +37,13 @@
 .rnv-aviso{margin:0;padding:8px 10px;border-radius:var(--radius-sm);background:var(--warn-wash);font-size:13px}
 .rnv-err{color:var(--crit);font-size:13px;min-height:1em}
 .rnv-nota{margin:0;font-size:12px;color:var(--ink-3);line-height:1.4}
-/* En el celular el indicador no flota: es una barra arriba, en el flujo, para no tapar la barra de guardar de la ficha. */
-@media(max-width:720px){
-  #rnvSync{position:sticky;top:0;right:auto;bottom:auto;max-width:none;width:100%;box-sizing:border-box;border-radius:0;
-    border-width:0 0 1px;box-shadow:none;padding:6px 12px;flex-wrap:wrap;row-gap:2px}
-  #rnvSync .rnv-sync-txt{flex:1 1 60%}
-}
+/* El colaborador no tiene barra lateral: el estado va en una barra arriba, en el flujo, sin tapar la barra de guardar. */
+body.rnv-residente #rnvSync{position:sticky;top:0;z-index:900;flex-direction:row;align-items:center;gap:10px;margin:0;padding:5px 12px;background:var(--surface)}
+body.rnv-residente .rnv-sync-est{flex:1;min-width:0;padding:0}
+body.rnv-residente .rnv-sync-ico{width:26px;height:26px;border-radius:8px}
+body.rnv-residente .rnv-sync-txt b,body.rnv-residente .rnv-sync-txt small{display:inline}
+body.rnv-residente .rnv-sync-acc{flex:none}
+@media(max-width:720px){body:not(.rnv-residente) .rnv-sync-btn{flex:0 1 auto}}
 
 /* Bloque F: verificación en dos pasos del jefe */
 .rnv-qr{width:180px;height:180px;align-self:center;background:#fff;padding:8px;border-radius:var(--radius-sm)}
@@ -49,7 +66,7 @@ body.rnv-sin-jefe .rnv-solo-jefe{display:none}
 
 /* Bloque F: la vista del residente. Sin menú lateral: arriba, quién es y tres pestañas. */
 body.rnv-residente .app{grid-template-columns:minmax(0,1fr);align-content:start}
-body.rnv-residente .side,body.rnv-residente #irA{display:none} /* marca, menú, importar/exportar, tema: nada de eso es del residente */
+body.rnv-residente .side{display:none} /* marca, menú, importar/exportar, tema: nada de eso es del residente */
 body.rnv-residente .rnv-res-oculto,body.rnv-residente .modo-bar,body.rnv-residente #secProto,body.rnv-residente #hcBtn,
 body.rnv-residente #delBtn,body.rnv-residente #headStar,body.rnv-residente #headTags{display:none!important}
 #rnvResBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--ink-2)}

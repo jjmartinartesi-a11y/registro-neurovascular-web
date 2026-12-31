@@ -20,7 +20,6 @@
 .rnv-sync-btn svg{width:16px;height:16px;flex:none;opacity:.85}
 .rnv-sync-btn:hover{background:var(--surface-2);color:var(--ink)}
 .rnv-sync-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
-#rnvBtnClave{flex:1 1 auto}#rnvSalir{flex:0 1 auto}
 #rnvSync[data-sesion=no] .rnv-solo-jefe{display:none}
 @media(prefers-reduced-motion:reduce){#rnvSync .m-sube{animation:none!important}}
 #rnvEntrar,#rnvCflBox{position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;

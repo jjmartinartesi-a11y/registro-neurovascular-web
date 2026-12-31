@@ -22864,6 +22864,8 @@ function vConsulta() {
       <div class="rnv-cons-fila" id="c_deriva"${d.llegadaTipo === LLEGA_DERIVADO ? "" : " hidden"}>
         <label>Centro que derivó<input id="c_centroDeriva" list="c_dl_centros" autocomplete="off" placeholder="Elegí de la lista o escribí el nombre" value="${esc(d.centroDeriva || "")}"></label>
         <datalist id="c_dl_centros">${lst("CENTROS_CONOCIDOS").map((x) => `<option value="${esc(x)}">`).join("")}</datalist></div>
+      <div class="rnv-cons-sub">Consultas previas por este evento: dónde consultó antes de llegar, derivado o por su cuenta; de la primera a la última.</div>
+      ${consPrevCampo(d)}
       <div class="rnv-cons-fila" id="c_sede"${d.modoIngreso === INTERNADO_AQUI ? "" : " hidden"}>
         <label>Sede de internación<select id="c_institucion">${opciones(sedesCon(d.institucion), d.institucion)}</select></label></div>
     </fieldset>
@@ -22918,6 +22920,7 @@ function vConsulta() {
 			}
 		});
 	});
+	consPrevArma();
 	m.querySelector("#c_llegadaTipo").addEventListener("change", (e) => {
 		m.querySelector("#c_deriva").hidden = e.target.value !== LLEGA_DERIVADO;
 	});
@@ -22985,6 +22988,7 @@ function leerConsulta() {
 	if (d.modoIngreso === INTERNADO_AQUI) d.institucion = v("institucion");
 	else if (lst("SEDES_ALLENDE").includes(String(d.institucion || ""))) d.institucion = "";
 	d.centroDeriva = d.llegadaTipo === LLEGA_DERIVADO ? v("centroDeriva") : "";
+	d.consultasPrevias = consPrevList({ consultasPrevias: consPrevLeer() });
 	for (const k of [
 		"edad",
 		"nihss",

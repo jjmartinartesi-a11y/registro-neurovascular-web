@@ -643,6 +643,14 @@
   .caso-drop>svg{width:18px;height:18px;color:var(--ink-3)}
   .caso-aviso{margin-top:12px;font-size:13px;line-height:1.55;color:var(--ink-2);background:var(--surface-2);border-radius:10px;padding:12px 14px}
   .caso-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  /* Aviso mientras Chrome espera el permiso: el cartel (448×144) sale centrado, pegado al borde superior; la tarjeta va debajo. */
+  .cartel-ov{position:fixed;inset:0;z-index:4000;background:rgba(13,20,23,.72);display:flex;justify-content:center;align-items:flex-start;padding:165px 20px 20px}
+  .cartel-card{background:var(--surface);color:var(--ink);border:2px solid var(--accent);border-radius:14px;padding:10px 24px 18px;max-width:440px;text-align:center;font-size:14px;line-height:1.5}
+  .cartel-card>b{font-size:18px}
+  .cartel-card p{margin:8px 0 12px}
+  .cartel-fl{font-size:44px;line-height:1;color:var(--accent);animation:cartelfl 1s ease-in-out infinite alternate}
+  @keyframes cartelfl{to{transform:translateY(-8px)}}
+  @media (prefers-reduced-motion:reduce){.cartel-fl{animation:none}}
   .caso-nota{font-size:11.5px;color:var(--ink-3);margin:10px 0 0;line-height:1.5}
   .ced-modal{max-width:min(1100px,96vw)!important}
   .ced-stage{display:flex;justify-content:center;background:#0d1417;border-radius:8px;padding:8px;margin-top:10px}
@@ -4163,6 +4171,21 @@ async function casoInit(marca){const m=typeof marca==='function'?marca:()=>{};
    que el respaldo copia. */
 function casoDiag(x){try{const k='registro_neurovascular_caso_diag';let a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(_){}
   a.push(new Date().toISOString()+' '+x);localStorage.setItem(k,JSON.stringify(a.slice(-30)))}catch(_){}}
+/* 31/12 (Juan: el cartel «queda en el fondo»): el cartel es una ventana suelta de Chrome y puede abrirse DETRÁS de la ventana de
+   la app, centrado arriba. Medido en Chrome 159 con perfil temporal: ni focus(), ni mover, ni achicar la ventana, ni volver a
+   pedir lo traen al frente (al achicarla, el cartel se achica con ella). Chrome tampoco recuerda el permiso para file://. Por eso
+   se pide sólo para agregar, tapar o quitar (ver no lo necesita: casoGalLectura) y, mientras espera, un aviso a pantalla
+   completa señala el lugar. */
+function casoAvisoCartel(on){let o=$('#casoEspera');
+  if(!on){if(o)o.remove();return}
+  if(o)return;
+  o=document.createElement('div');o.id='casoEspera';o.className='cartel-ov';o.setAttribute('role','alertdialog');o.setAttribute('aria-label','Chrome espera tu permiso');
+  o.innerHTML=`<div class="cartel-card"><div class="cartel-fl" aria-hidden="true">↑</div>
+    <b>Chrome te pide permiso acá arriba</b>
+    <p>Aceptá el cartel de Chrome, en el centro del borde superior de esta ventana. Este aviso se cierra solo.</p>
+    <p class="caso-nota"><b>¿No lo ves?</b> Quedó detrás de esta ventana. Abrí Mission Control (<b>Control + ↑</b>) y tocá el cartel.</p>
+    <button type="button" class="btn sm ghost" id="casoEsperaX">Cerrar este aviso</button></div>`;
+  document.body.appendChild(o);$('#casoEsperaX').onclick=()=>casoAvisoCartel(false)}
 async function casoPedir(elegirOtra){
   casoDiag('pedir'+(elegirOtra?' (elegir)':'')+' raiz='+(!!casoRoot)+' movida='+casoMovida+' elegir='+casoElegir);
   try{
@@ -4171,7 +4194,8 @@ async function casoPedir(elegirOtra){
        selector, igual que con «Elegir otra carpeta» (24/10). */
     if(casoRoot&&!elegirOtra&&!casoMovida&&!casoElegir){
       const h=casoRoot;let perm;
-      try{perm=await h.requestPermission({mode:'readwrite'})}catch(e){perm='error '+(e&&e.name)}
+      casoAvisoCartel(true);
+      try{perm=await h.requestPermission({mode:'readwrite'})}catch(e){perm='error '+(e&&e.name)}finally{casoAvisoCartel(false)}
       casoDiag('requestPermission: '+perm);
       /* mientras el cartel esperaba, se eligió la carpeta por el otro botón: manda esa */
       if(casoPerm==='granted'&&casoRoot)return casoRoot;
@@ -4189,7 +4213,7 @@ async function casoPedir(elegirOtra){
       if(e&&e.name==='AbortError')return null;
       /* gesto vencido (SecurityError/NotAllowedError) o startIn inválido: otro clic abre el selector directo */
       if(op.startIn&&e&&e.name==='TypeError'){delete op.startIn;d=await window.showDirectoryPicker(op)}
-      else if(elegirOtra){toast('Chrome no abrió el selector: si hay un cartel de permiso arriba a la izquierda, contestalo primero.');return null}
+      else if(elegirOtra){toast('Chrome no abrió el selector: si hay un cartel de permiso arriba, en el centro de la ventana, contestalo primero.');return null}
       else{casoElegir=true;toast('Chrome no dio el permiso: tocá «Elegir la carpeta» y elegí la carpeta casos.');return null}}
     /* Se pide la carpeta de la app; las imágenes van a su subcarpeta «casos». Si eligió «casos», es esa. */
     if(d.name!=='casos')d=await d.getDirectoryHandle('casos',{create:true});
@@ -4208,6 +4232,14 @@ function casoPersist(){const p=DB.find(x=>x.id===editId);if(!p)return;
   draft.modificado=p.modificado}
 function casoLibres(){casoUrls.forEach(u=>URL.revokeObjectURL(u));casoUrls=[]}
 
+/* Ver sin permiso (31/12): la app vive al lado de `casos/`, así que en file:// una imagen se muestra por su ruta relativa. Sólo
+   lectura: agregar, tapar y quitar siguen pasando por la carpeta con permiso. `v` evita la copia en caché de una re-tapada. */
+function casoRutaLocal(d,x){return location.protocol==='file:'&&!window.RNV_CASOS&&d.casoCarpeta&&x.archivo
+  ?'casos/'+encodeURIComponent(d.casoCarpeta)+'/'+encodeURIComponent(x.archivo)+'?v='+encodeURIComponent(x.editado||x.agregado||''):null}
+function casoGalLectura(d,L){const urls=L.map(x=>casoRutaLocal(d,x));if(!urls.some(Boolean))return null;
+  return {urls,html:`<div class="caso-grid">${L.map((x,i)=>`<figure class="cimg"><button type="button" class="cimg-th" data-cver="${i}" title="${esVid(x)?'Reproducir':'Ver en grande'}">${esVid(x)
+    ?`<video src="${esc(urls[i])}#t=0.1" data-clec="${i}" muted preload="metadata"></video><span class="vbadge">▶ video${x.dur?' · '+Math.round(x.dur)+' s':''}</span>`
+    :`<img src="${esc(urls[i])}" data-clec="${i}" alt="${esc(x.epigrafe||x.archivo)}">`}</button>${x.epigrafe?`<figcaption class="caso-nota">${esc(x.epigrafe)}</figcaption>`:''}</figure>`).join('')}</div>`}}
 async function casoGalRender(){
   const host=$('#casoGal');if(!host)return;
   const d=draft,L=imgList(d);d.imagenes=L;
@@ -4215,16 +4247,16 @@ async function casoGalRender(){
   if(!casoFsOk()){host.innerHTML=`<div class="caso-aviso">Las imágenes se guardan como archivos en la Mac y esta copia de la app no tiene acceso al disco. Abrila desde el ícono del Escritorio (Chrome).${L.length?` La ficha tiene ${L.length} imagen${L.length!==1?'es':''}.`:''}</div>`;return}
   if(!editId||!DB.some(x=>x.id===editId)){host.innerHTML='<div class="caso-aviso">Guardá la ficha para agregarle imágenes: la carpeta se nombra con su nº de orden.</div>';return}
   const r=await casoInit();
-  if(!r){host.innerHTML=`<div class="caso-aviso">${casoMovida
+  if(!r){casoLibres();const lec=casoGalLectura(d,L);host.innerHTML=`${lec?lec.html:''}<div class="caso-aviso">${casoMovida
       ?'La carpeta de imágenes ya no está donde estaba (se movió el proyecto). Elegí la carpeta <b>Registro-Neurovascular</b> (en tu carpeta personal → <b>ClaudeCode</b>): adentro está <b>casos</b>.'
       :casoRoot
-      ?`Chrome pide permiso para abrir la carpeta de imágenes en cada sesión.${L.length?` Esta ficha tiene ${L.length} imagen${L.length!==1?'es':''}.`:''}`
+      ?lec?'Para <b>agregar, tapar datos o quitar</b> imágenes, Chrome pide permiso una vez por sesión.':`Chrome pide permiso para abrir la carpeta de imágenes en cada sesión.${L.length?` Esta ficha tiene ${L.length} imagen${L.length!==1?'es':''}.`:''}`
       :'Falta elegir dónde se guardan las imágenes. Elegí la carpeta <b>Registro-Neurovascular</b> (en tu carpeta personal → <b>ClaudeCode</b>): adentro se crea <b>casos</b>, con una subcarpeta por ficha.'}
-    <div class="caso-bar"><button type="button" class="btn sm primary" id="casoPerm">${icon('img')} ${casoElegir?'Elegir la carpeta':casoRoot&&!casoMovida?'Dar acceso a la carpeta':'Elegir carpeta'}</button>${casoRoot&&!casoMovida&&!casoElegir?'<button type="button" class="btn sm ghost" id="casoOtra">Elegir otra carpeta</button>':''}</div>
-    <p class="caso-nota" id="casoEspera" role="status" hidden><b>Chrome abrió un cartel de permiso arriba a la izquierda de esta ventana.</b> Tocá «Permitir» ahí y las imágenes aparecen solas.</p></div>`;
+    <div class="caso-bar"><button type="button" class="btn sm primary" id="casoPerm">${icon('img')} ${casoElegir?'Elegir la carpeta':casoRoot&&!casoMovida?'Dar acceso a la carpeta':'Elegir carpeta'}</button>${casoRoot&&!casoMovida&&!casoElegir?'<button type="button" class="btn sm ghost" id="casoOtra">Elegir otra carpeta</button>':''}</div></div>`;
+    if(lec){host.querySelectorAll('[data-cver]').forEach(b=>b.onclick=()=>casoVer(+b.dataset.cver,lec.urls));
+      host.querySelectorAll('[data-clec]').forEach(e=>e.onerror=()=>{const i=+e.dataset.clec,th=e.closest('.cimg-th');lec.urls[i]=null;if(!th)return;
+        const n=document.createElement('div');n.className='cimg-th falta';n.textContent='Archivo no encontrado';th.replaceWith(n)})}
     $('#casoPerm').onclick=async ev=>{const bt=ev.currentTarget;bt.disabled=true;bt.textContent='Esperando a Chrome…';
-      /* sólo cuando se pide permiso sobre la carpeta guardada hay cartel; si no, se abre el selector */
-      const av=$('#casoEspera');if(av&&casoRoot&&!casoMovida&&!casoElegir)av.hidden=false;
       if(await casoPedir(false))casoGalRender();else if(bt.isConnected){bt.disabled=false;casoGalRender()}};
     if($('#casoOtra'))$('#casoOtra').onclick=async()=>{if(await casoPedir(true))casoGalRender()};
     return}
@@ -8276,6 +8308,15 @@ function pzDeficits(d){
   if(v('7')>=1)o.push('ataxia de '+(v('7')===2?'dos miembros':'un miembro'));
   if(v('11')>=1)o.push('negligencia');
   return o}
+/* Dónde estuvo internado por este evento (31/12, pedido de Juan). Vacío = no se internó o no consta: el globo sólo
+   muestra lo que tiene dato. Mismo criterio que `instPob`, más la ficha sin modo de ingreso pero con institución. */
+function pzInternacion(d){
+  const m=d.modoIngreso||'',i=d.institucion||'',otra=i||'otra institución (sin especificar)';
+  if(m===INTERNADO_AQUI)return i||INST_ALLENDE_SIN_SEDE;
+  if(m===INTERNADO_OTRA)return otra;
+  const prev=/internación previa/.test(m),post=esAmbulatorio(m)&&d.internacionPosterior===true;
+  if(prev||post)return otra+' · '+(prev&&post?'antes y después':prev?'antes':'después')+' de la consulta';
+  return m?'':i}
 function pantallazoHtml(d){
   const R=[],row=(k,v)=>{if(v)R.push(`<div class="pz-k">${esc(k)}</div><div class="pz-v">${esc(v)}</div>`)};
   const sx={F:'Mujer',M:'Varón'}[d.sexo];
@@ -8284,6 +8325,7 @@ function pantallazoHtml(d){
     d.fechaACV?hcFecha(d.fechaACV)+(dias!=null&&dias>=0?' (hace '+dias+' día'+(dias!==1?'s':'')+')':''):(d.anio?String(d.anio):'')].filter(Boolean).join(' · ');
   const st=sindTxt(d);
   row('Evento',[HC_TIPO[d.tipo]||d.tipo,d.toast,st?'':ocspList(d).join(' + '),terrTxt(d)?'territorio '+terrTxt(d).toLowerCase():'',d.lado?'lado '+d.lado.toLowerCase():''].filter(Boolean).join(' · '));
+  row('Internación',pzInternacion(d));
   {const pr=presList(d).map(k=>PRES_LAB[k]||k).map(l=>/^[A-Z]{2}/.test(l)?l:l.charAt(0).toLowerCase()+l.slice(1));
    const def=pzDeficits(d),ini=d.tipoInicio===TIPO_INICIO[0]?'inicio presenciado':d.tipoInicio===TIPO_INICIO[1]?'inicio desconocido (LKW)':(d.tipoInicio||'');
    let c=[st,def.join(', '),pr.join(', ')].filter(Boolean).join(' · ');
